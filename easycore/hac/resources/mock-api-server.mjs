@@ -196,6 +196,14 @@ async function handleRequest(req, res) {
     return json(res, 200, { dependents: [], problems: [], nodes: 2, masterNodeGroup: 'backoffice', uninstallScripts: [] });
   }
 
+  // The page of an extension
+  const detailsMatch = path.match(/^\/test-context\/easyhac\/extensions\/([^/]+)\/repository\/([^/]+)\/details$/);
+  if (method === 'GET' && detailsMatch) {
+    await delay(DELAY_MS);
+    const extension = (detailsMatch[2] === 'local' ? localExtensions : remoteExtensions).find(({ id }) => id === detailsMatch[1]);
+    return extension ? json(res, 200, { extension, requirements: [], requiredBy: [], lastEvent: null }) : json(res, 404, { message: 'Not found' });
+  }
+
   // Repository update
   const updateMatch = path.match(/^\/test-context\/easyhac\/repositories\/([^/]+)\/update$/);
   if (method === 'POST' && updateMatch) {

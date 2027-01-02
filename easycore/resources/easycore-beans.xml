@@ -302,6 +302,81 @@
         </property>
     </bean>
 
+    <bean class="com.sap.cx.boosters.easy.core.data.EasyRequirementData">
+        <description>Something that an extension requires, or an extension that requires it.</description>
+        <property name="kind" type="String">
+            <description>EASY, COMMERCE or FRAMEWORK.</description>
+        </property>
+        <property name="id" type="String">
+            <description>As it is in the easy.json, or the id of the extension if the shop knows it. The version for the framework.</description>
+        </property>
+        <property name="name" type="String"/>
+        <property name="repository" type="String">
+            <description>The repository of an easy extension. Empty if no repository of this shop has it.</description>
+        </property>
+        <property name="version" type="String">
+            <description>The installed version.</description>
+        </property>
+        <property name="state" type="String">
+            <description>DONE, NOT_INSTALLED if the shop knows the extension, UNKNOWN if it doesn't, NOT_DEPLOYED or NOT_COMPATIBLE.</description>
+        </property>
+    </bean>
+
+    <bean class="com.sap.cx.boosters.easy.core.data.EasyExtensionNodeData">
+        <description>What a node of the cluster has done with an event.</description>
+        <property name="id" type="String"/>
+        <property name="name" type="String"/>
+        <property name="status" type="String">
+            <description>The status of the event on the node, WAITING if it has not begun yet, or NOT_STARTED if it never got the event.</description>
+        </property>
+        <property name="left" type="boolean">
+            <description>Indicates that the node is no longer in the cluster.</description>
+        </property>
+        <property name="task" type="String">
+            <description>The task that has failed or has a warning.</description>
+        </property>
+        <property name="step" type="Integer">
+            <description>The place of this task, from 1. Empty if it is none of the steps, for example a check before them.</description>
+        </property>
+        <property name="steps" type="Integer"/>
+        <property name="message" type="String">
+            <description>The reason of the failure or the warning, without the stack trace.</description>
+        </property>
+    </bean>
+
+    <bean class="com.sap.cx.boosters.easy.core.data.EasyLastEventData">
+        <description>The last event of an extension with the state of each node.</description>
+        <property name="eventId" type="String"/>
+        <property name="type" type="String"/>
+        <property name="status" type="String"/>
+        <property name="startup" type="boolean">
+            <description>Indicates that a node has loaded the extension while it was starting.</description>
+        </property>
+        <property name="start" type="java.util.Date"/>
+        <property name="user" type="String"/>
+        <property name="version" type="String"/>
+        <property name="typesTakenBack" type="boolean">
+            <description>Indicates that the installation has failed after its types were changed. Its dynamic attributes and one-to-many relations are taken back then.</description>
+        </property>
+        <property name="nodes" type="java.util.List&lt;com.sap.cx.boosters.easy.core.data.EasyExtensionNodeData>"/>
+    </bean>
+
+    <bean class="com.sap.cx.boosters.easy.core.data.EasyExtensionDetailsData">
+        <description>All that a page shows about one extension. It is one answer, so its parts belong together.</description>
+        <property name="extension" type="com.sap.cx.boosters.easy.core.data.EasyExtension"/>
+        <property name="requirements" type="java.util.List&lt;com.sap.cx.boosters.easy.core.data.EasyRequirementData>">
+            <description>Those that are missing come first, in the order in which they can be installed.</description>
+        </property>
+        <property name="requiredBy" type="java.util.List&lt;com.sap.cx.boosters.easy.core.data.EasyRequirementData>">
+            <description>The installed extensions that require this one.</description>
+        </property>
+        <property name="installedAt" type="java.util.Date">
+            <description>When the installed version was installed. Empty if its event is no longer known.</description>
+        </property>
+        <property name="installedBy" type="String"/>
+        <property name="lastEvent" type="com.sap.cx.boosters.easy.core.data.EasyLastEventData"/>
+    </bean>
+
     <bean class="com.sap.cx.boosters.easy.core.event.data.EasyRunningEvent">
         <description>An event that is running.</description>
         <property name="eventId" type="String"/>

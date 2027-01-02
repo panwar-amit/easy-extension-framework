@@ -51,6 +51,23 @@ export const repository = (extensions: any[], more: Record<string, unknown> = {}
   ...more,
 });
 
+/** What the server says about the page of an extension. Its last event is made from the status in the list */
+export const details = (ext: any, more: Record<string, unknown> = {}) => ({
+  extension: ext,
+  requirements: [],
+  requiredBy: [],
+  installedAt: ext.installed ? '2026-12-12T08:00:00Z' : null,
+  installedBy: ext.installed ? 'admin' : null,
+  lastEvent: ext.lastEventStatus ? event(ext.lastEventStatus, [node('0', ext.lastEventStatus)], { type: ext.lastEventType ?? 'INSTALL_EXTENSION' }) : null,
+  ...more,
+});
+
+export const event = (status: string, nodes: any[], more: Record<string, unknown> = {}) => ({
+  eventId: 'event-9', type: 'INSTALL_EXTENSION', status, startup: false, start: '2027-01-02T09:14:00Z', user: 'admin', version: '1.1.0', typesTakenBack: false, nodes, ...more,
+});
+
+export const node = (id: string, status: string, more: Record<string, unknown> = {}) => ({ id, name: `backend-${id}`, status, left: false, ...more });
+
 export const plan = (more: Record<string, unknown> = {}) => ({ dependents: [], problems: [], nodes: 1, masterNodeGroup: null, uninstallScripts: [], ...more });
 
 /** Opens the built page with an invented shop behind it. The address is what follows /easyhac/ */
@@ -93,6 +110,8 @@ function defaultAnswer(path: string, shop: Shop): unknown {
   if (path.endsWith('/repositories/list')) return shop.repositories;
   const list = path.match(/repositories\/([^/]+)\/extensions$/);
   if (list) return shop.repositories.find(({ code }) => code === list[1])?.extensions ?? [];
+  const shown = path.match(/extensions\/([^/]+)\/repository\/([^/]+)\/details$/)?.slice(1).map(decodeURIComponent);
+  if (shown) return details(shop.repositories.find(({ code }) => code === shown[1])?.extensions.find(({ id }: any) => id === shown[0]));
   if (path.endsWith('/releases')) return ['v3', 'v2', 'v1'];
   if (path.endsWith('/plan')) return plan();
   if (path.endsWith('/event/running')) return { latestEventId: null, events: [] };

@@ -8,7 +8,7 @@
  * Information and shall use it only in accordance with the terms of the
  * license agreement you entered into with SAP.
  */
-import type { DesignType, EventStatus, ProgressValueState, TaskName } from './ui.types';
+import type { DesignType, EventStatus, TaskName } from './ui.types';
 
 export const DESIGN_BY_STATUS: Record<EventStatus, DesignType> = {
   CREATED: 'Default',
@@ -16,13 +16,6 @@ export const DESIGN_BY_STATUS: Record<EventStatus, DesignType> = {
   RUNNING: 'Information',
   WARNING: 'Attention',
   FAILED: 'Negative',
-};
-
-export const PROGRESS_STYLE_BY_STATUS: Record<string, ProgressValueState> = {
-  SUCCESS: 'Success',
-  WARNING: 'Warning',
-  RUNNING: 'Information',
-  FAILED: 'Error',
 };
 
 /** The names of UI5 for its value states and tag designs */

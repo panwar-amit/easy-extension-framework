@@ -14,6 +14,87 @@
   text-overflow: ellipsis;
 }
 
+.ext-status {
+  border-radius: 0.25rem;
+  display: inline-block;
+  font-size: var(--sapFontSmallSize);
+  font-weight: bold;
+  overflow-wrap: normal;
+  padding: 0.2rem 0.5rem;
+}
+
+.ext-status--failed {
+  background: var(--sapErrorBackground);
+  color: var(--sapNegativeTextColor);
+}
+
+.ext-status--running,
+.ext-status--update {
+  background: var(--sapInformationBackground);
+  color: var(--sapInformativeTextColor);
+}
+
+.ext-status--warning,
+.ext-status--gone {
+  background: var(--sapWarningBackground);
+  color: var(--sapCriticalTextColor);
+}
+
+.ext-status--upToDate {
+  background: var(--sapSuccessBackground);
+  color: var(--sapPositiveTextColor);
+}
+
+.ext-status--notInstalled {
+  background: var(--sapNeutralBackground);
+  color: var(--sapNeutralTextColor);
+}
+
+/* It can have the focus while it is off, which a button of UI5 can't */
+.ext-action {
+  background: var(--sapButton_Background);
+  border: 1px solid var(--sapButton_BorderColor);
+  border-radius: 0.5rem;
+  box-sizing: border-box;
+  color: var(--sapButton_TextColor);
+  cursor: pointer;
+  display: inline-block;
+  font-family: var(--sapFontFamily);
+  font-size: var(--sapFontSize);
+  font-weight: 600;
+  height: auto;
+  line-height: 1.25;
+  margin: 0;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.75rem;
+  text-align: center;
+  text-shadow: none;
+  width: auto;
+
+  &:hover {
+    background: var(--sapButton_Hover_Background);
+  }
+
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+.ext-action--main {
+  background: var(--sapButton_Emphasized_Background);
+  border-color: var(--sapButton_Emphasized_BorderColor);
+  color: var(--sapButton_Emphasized_TextColor);
+
+  &:hover {
+    background: var(--sapButton_Emphasized_Hover_Background);
+  }
+}
+
+a.ext-action {
+  text-decoration: none;
+}
+
 /* The same width as in ScreenService */
 @media (width <= 799px) {
   easy-hac {
@@ -55,8 +136,24 @@
       max-width: none;
     }
 
-    .ext-filter {
+    .ext-filter,
+    .ext-action {
       min-height: 2.75rem;
+    }
+
+    .ext-page-actions,
+    .ext-page-actions .ext-action {
+      flex: 1 1 100%;
+      max-width: none;
+    }
+
+    .ext-page-off {
+      text-align: start;
+    }
+
+    a.ext-action {
+      align-items: center;
+      display: inline-flex;
     }
 
     table.ext-table {
@@ -110,27 +207,10 @@
       }
     }
 
-    .ext-detail-body {
-      flex-direction: column;
-    }
-
-    .ext-detail-thumbnail {
-      display: none;
-    }
-
-    .ext-detail-content,
     .event-detail-grid,
     .ev-summary-grid,
     .node-detail-grid {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .ext-detail-label {
-      margin-top: 0.5rem;
-    }
-
-    .ext-detail-actions {
-      flex-wrap: wrap;
     }
   }
 }

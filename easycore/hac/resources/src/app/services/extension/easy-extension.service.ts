@@ -9,7 +9,7 @@
  * license agreement you entered into with SAP.
  */
 import { Injectable } from '@angular/core';
-import { ExtensionOperationPlan } from '../../models';
+import { ExtensionDetails, ExtensionOperationPlan } from '../../models';
 import { BaseService } from '../common';
 
 /**
@@ -27,6 +27,18 @@ export class EasyExtensionService extends BaseService {
   getExtensionsForRepository(repositoryCode: string, context: string, headers: Headers, signal?: AbortSignal) {
     const url = `${context}/easyhac/repositories/${repositoryCode}/extensions`;
     return this.easyHacApiService.get(url, headers, signal);
+  }
+
+  /**
+   * Get all that the page of an extension shows
+   * @param repositoryCode - The repository code
+   * @param extensionId - The extension
+   * @param context - The application context path
+   * @param headers - Request headers with CSRF token
+   */
+  getDetails(repositoryCode: string, extensionId: string, context: string, headers: Headers): Promise<ExtensionDetails> {
+    const url = `${context}/easyhac/extensions/${encodeURIComponent(extensionId)}/repository/${encodeURIComponent(repositoryCode)}/details`;
+    return this.easyHacApiService.get(url, headers) as Promise<ExtensionDetails>;
   }
 
   /**

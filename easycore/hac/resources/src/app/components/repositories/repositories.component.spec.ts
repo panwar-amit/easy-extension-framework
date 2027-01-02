@@ -174,7 +174,7 @@ describe('RepositoriesComponent', () => {
       { code: 'r2', name: 'Repo 2', validated: true, extensions: [] },
     ];
     const extension = (id: string, more = {}) => ({ id, name: `Name of ${id}`, installed: true, version: { installed: '1.0', available: '1.0' }, ...more });
-    const events = { getEvent: vi.fn(), getRunningEvents: vi.fn(), getNodeStatusForExtension: vi.fn().mockResolvedValue([]) };
+    const events = { getEvent: vi.fn(), getRunningEvents: vi.fn() };
     let shown: string[] = [];
 
     beforeEach(() => {
@@ -239,7 +239,7 @@ describe('RepositoriesComponent', () => {
       events.getEvent.mockResolvedValue({ status: 'FAILED' });
       mockInstallerService.updateRepository.mockResolvedValue({ success: true, eventId: 'event-3' });
       await component.checkForUpdates();
-      expect(shown).toEqual(['error: Repo 1: the update failed. EventId: event-3 | Repo 2: the update failed. EventId: event-3']);
+      expect(shown).toEqual(['error: Repo 1 could not be fetched. EventId: event-3 | Repo 2 could not be fetched. EventId: event-3']);
     });
 
     it('reads the list again when somebody else has started something, and shows it', async () => {

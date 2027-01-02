@@ -1,0 +1,242 @@
+.ext-crumbs {
+  display: flex;
+  gap: 0.5rem;
+  height: auto;
+  margin: 0 0 0.75rem;
+  position: static;
+}
+
+.ext-page {
+  /* The console has its own styles for these */
+  h1,
+  h2,
+  h3 {
+    background: none;
+    border: 0;
+    color: inherit;
+    height: auto;
+    padding: 0;
+  }
+
+  h1:focus {
+    outline: none;
+  }
+
+  h2,
+  h3 {
+    font-size: var(--sapFontHeader5Size);
+    font-weight: 700;
+    line-height: 1.4;
+    margin: 0 0 0.5rem;
+  }
+
+  p {
+    line-height: 1.5;
+    margin: 0 0 0.5rem;
+    text-indent: 0;
+  }
+
+  ol,
+  ul,
+  dl,
+  dd {
+    margin: 0;
+    padding: 0;
+  }
+
+  ol li {
+    line-height: 1.5;
+    list-style: decimal;
+    margin: 0 0 0.25rem 1.25rem;
+  }
+
+  code {
+    background: var(--sapNeutralBackground);
+    border: 0;
+    border-radius: 0.25rem;
+    color: inherit;
+    font-family: var(--sapFontMonospaceFamily, monospace);
+    font-size: var(--sapFontSmallSize);
+    padding: 0.1rem 0.3rem;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--sapContent_FocusColor);
+    outline-offset: 2px;
+  }
+}
+
+.ext-page-head {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  height: auto;
+  margin-bottom: 1rem;
+}
+
+.ext-page-icon {
+  border-radius: 0.5rem;
+  flex-shrink: 0;
+  height: 4rem;
+  object-fit: contain;
+  width: 4rem;
+}
+
+.ext-page-title {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ext-page-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.ext-page-versions,
+.ext-page-off,
+.ext-card-more,
+.ext-note-time {
+  color: var(--sapContent_LabelColor);
+}
+
+code + .ext-card-more {
+  margin-inline-start: 0.5rem;
+}
+
+.ext-note-time {
+  font-size: var(--sapFontSmallSize);
+  font-weight: normal;
+}
+
+.ext-page-actions,
+.ext-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ext-page-actions {
+  justify-content: flex-end;
+  max-width: 28rem;
+}
+
+.ext-page-off {
+  flex: 1 1 100%;
+  text-align: end;
+}
+
+.ext-note {
+  border: 1px solid;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+  padding: 0.75rem 1rem;
+}
+
+.ext-note--failed {
+  background: var(--sapErrorBackground);
+  border-color: var(--sapErrorBorderColor);
+}
+
+.ext-note--warning {
+  background: var(--sapWarningBackground);
+  border-color: var(--sapWarningBorderColor);
+}
+
+.ext-note--info {
+  background: var(--sapInformationBackground);
+  border-color: var(--sapInformationBorderColor);
+  margin: 0.75rem 0 0;
+}
+
+pre.ext-note-message {
+  background: var(--sapList_Background);
+  border: 1px solid var(--sapList_BorderColor);
+  border-radius: 0.25rem;
+  color: var(--sapTextColor);
+  font-family: var(--sapFontMonospaceFamily, monospace);
+  font-size: var(--sapFontSmallSize);
+  margin: 0 0 0.5rem;
+  max-height: 12rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 0.5rem;
+  white-space: pre-wrap;
+}
+
+.ext-page-columns {
+  align-items: start;
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.ext-card {
+  background: var(--sapList_Background);
+  border: 1px solid var(--sapList_BorderColor);
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+
+  dl {
+    display: grid;
+    gap: 0.5rem 1rem;
+    grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr);
+  }
+
+  dt {
+    color: var(--sapContent_LabelColor);
+    font-weight: normal;
+  }
+
+  dl + p {
+    margin-top: 0.75rem;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+}
+
+.ext-card-actions {
+  margin-top: 0.75rem;
+}
+
+.ext-rows {
+  li {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0;
+  }
+
+  li + li {
+    border-top: 1px solid var(--sapList_BorderColor);
+  }
+
+  li > div {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  & + .ext-action {
+    margin-top: 0.5rem;
+  }
+}
+
+/* Below this, two columns are too narrow for the address of a documentation */
+@media (width <= 1023px) {
+  .ext-page-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

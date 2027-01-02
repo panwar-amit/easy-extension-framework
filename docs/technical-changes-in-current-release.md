@@ -67,7 +67,7 @@ If the update of a repository fails, the Easy HAC shows the reason. Before, it s
 **Install** in the wizard starts the installation. Before, it closed the wizard and sent nothing. The wizard starts with the stored values, checks the required ones, keeps secrets that you do not enter again, and stays open with the reasons if the installation is refused. The Easy HAC no longer sends the values of secret settings to the browser, also not to administrators. It only names them in `hiddenSettings`. See [Required and stored values](building-blocks/easy-core/easy-installer/easy-installation-wizard.md#required-and-stored-values).
 
 ### Questions before an Action in the Easy HAC
-Before an uninstallation, before a reload that also reloads other extensions, and before the way back to an older release, the Easy HAC says what will happen and asks. An uninstallation that is not possible is refused at once, also over the Admin API. Before, an event started and failed. See [Uninstalling an Extension from HAC](uninstalling-an-easy-extension.md#uninstalling-an-extension-from-hac). An extension of a system repository that is not installed can be installed from its details. Users who may only look get no buttons for actions.
+Before an uninstallation, before a reload that also reloads other extensions, and before the way back to an older release, the Easy HAC says what will happen and asks. An uninstallation that is not possible is refused at once, also over the Admin API. Before, an event started and failed. See [Uninstalling an Extension from HAC](uninstalling-an-easy-extension.md#uninstalling-an-extension-from-hac). An extension of a system repository that is not installed can be installed from its page. Users who may only look get no buttons for actions.
 
 ### States and Messages of the Easy HAC
 The page says whether it is loading, whether the extensions could not be loaded, whether a repository was never fetched and whether its last update has failed. Before, it showed an empty list in all these cases. An error stays until you close it or until the action works. If the connection is lost, the page says so and tries again with longer pauses.
@@ -84,6 +84,12 @@ The Easy HAC shows the extensions in one table with the status in words, the ins
 - `GET /easyhac/event/running` is new. It answers with the running events and the id of the newest one.
 - The list is read with one request, and the number of database searches does not grow with the number of extensions and events.
 - A repository that can't be read no longer hides the others.
+
+### Page of an Extension
+The Easy HAC has a page for each extension instead of a dialog. It shows the versions with date and user, all requirements with their state, the extensions that require it, and what the last action has done on each node. What is missing is shown before an installation, with a link to it. After a failure the page has the node, the step and the message, and says what you can do. See [Page of an Extension](installing-an-easy-extension.md#page-of-an-extension).
+
+- The words are the same everywhere: **Fetch** for a repository, **Upgrade to** a version for an extension, and **Reload** for the same version.
+- `GET /easyhac/extensions/{id}/repository/{code}/details` is new. It answers with all that the page shows.
 
 ### Icon Image for Easy Extensions
 Easy Extensions support an icon image, displayed in the Backoffice extensions list. The icon is configured via the `thumbnail` field in `easy.json` and accepts:
@@ -104,9 +110,9 @@ The API Key Status widget provides a compact, context-aware UI for managing Easy
 - The Client ID label sits above the input field following SAP Commerce editor-area conventions, with a clickable tooltip icon.
 
 ### Installed Version Display for System Repository Extensions
-Extensions sourced from a system repository now show the currently installed release tag in the Easy HAC UI — in the list and in the details of the extension.
+Extensions sourced from a system repository now show the currently installed release tag in the Easy HAC UI — in the list and on the page of the extension.
 
-The repository can already have a newer release than its installed extensions, for example after a system update, or after another extension was upgraded. Each extension therefore keeps the release that it was installed from. The detail view shows it, and offers the upgrade to the selected release.
+The repository can already have a newer release than its installed extensions, for example after a system update, or after another extension was upgraded. Each extension therefore keeps the release that it was installed from. Its page shows it, and offers the upgrade to the selected release.
 
 **Upgrade** and **Downgrade** set the repository to the selected release, wait until all nodes have updated it, and then install the extension from it. If the extension has settings, the installation wizard asks for them. The other extensions of the repository stay as they are. **Reload** loads the installed files again and does not change the release.
 

@@ -20,14 +20,13 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   inject,
 } from '@angular/core';
-import { combineLatest, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { ExtensionStoreService } from '../../stores';
 import { Extension } from '../../models';
 import { EasyEventService, EasyExtensionService, EasyInstallerService, ExtensionProcessService, ExtensionAction, InstallerEventType, ListState, PageAddressService, RunningEventsService } from '../../services';
 import { CONNECTION_MESSAGE, clearMessages, createLogger, getCSRFHeaders, getContextPath, getErrorMessage, handleApiError, isConnectionError, notifyConnectionLost, notifyResponse } from '../../utils';
 import { AppEvent } from '../../constants';
 import { ExtensionListComponent } from '../extension-list/extension-list.component';
-import { ExtensionDetailsComponent } from '../extension-details/extension-details.component';
 import { RepositoryOperation, RepositoryOperationDialogComponent } from '../repository-operation-dialog/repository-operation-dialog.component';
 import { VALUE_STATE_BY_STATUS } from '../../ui';
 import { TimePipe, TranslatePipe } from '../../i18n';
@@ -41,7 +40,7 @@ const MAX_POLL_INTERVAL_MS = 30_000;
 @Component({
   selector: 'app-repository',
   standalone: true,
-  imports: [ExtensionListComponent, RepositoryOperationDialogComponent, ExtensionDetailsComponent, TimePipe, TranslatePipe],
+  imports: [ExtensionListComponent, RepositoryOperationDialogComponent, TimePipe, TranslatePipe],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './repository.component.html',
@@ -74,8 +73,6 @@ export class RepositoryComponent implements OnInit, OnDestroy {
 
   @Output() readonly update = new EventEmitter<void>();
   busy = false;
-  /** The extension whose details the address opens */
-  chosen: Extension | null = null;
   extensions: Extension[] = [];
 
   /** The last action for all extensions, while and after it is running */
@@ -130,15 +127,6 @@ export class RepositoryComponent implements OnInit, OnDestroy {
       this.extensionStore.extensions$.subscribe(extensions => {
         this.extensions = extensions.filter((ext) => ext.repoCode === this.repoCode);
         this.updateOperations(this.extensions);
-        this.cdr.markForCheck();
-      })
-    );
-
-    this.subscriptions.add(
-      combineLatest([this.extensionStore.extensions$, this.address.state$]).subscribe(([extensions, { extension }]) => {
-        this.chosen = extension?.repository === this.repoCode
-          ? extensions.find(({ id, repoCode }) => id === extension.id && repoCode === this.repoCode) ?? null
-          : null;
         this.cdr.markForCheck();
       })
     );

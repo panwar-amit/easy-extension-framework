@@ -255,7 +255,7 @@ src/
 │   ├── components/             # Angular standalone components (compiled to Web Components)
 │   │   ├── easy-hac/           # <easy-hac> — navigation, heading and content of a page
 │   │   ├── extensions/         # Page with the extensions of all repositories
-│   │   ├── extension-details/  # Dialog of the extension in the address
+│   │   ├── extension-page/     # Page of the extension in the address
 │   │   ├── repositories/       # Loads the repositories, their tabs and "Check for updates"
 │   │   ├── repository/         # Extensions and actions of one repository
 │   │   ├── extension-list/     # Table with search, filters and the next step, used by both pages
@@ -421,7 +421,7 @@ flowchart LR
 export const EN_TRANSLATIONS: Record<string, string> = {
   'common.close': 'Close',
   'extensionTable.name': 'Name',
-  'extensionRow.installVersion': 'Install version {version}@{revision}',
+  'failure.step': 'step {step} of {steps}',
   // ...
 };
 ```
@@ -437,11 +437,11 @@ export const EN_TRANSLATIONS: Record<string, string> = {
 private readonly translationService = inject(TranslationService);
 
 get tooltip(): string {
-  return this.translationService.translate('extensionRow.installVersion', {
-    version: '2.0.0',
-    revision: '5',
+  return this.translationService.translate('failure.step', {
+    step: '5',
+    steps: '10',
   });
-  // → "Install version 2.0.0@5"
+  // → "step 5 of 10"
 }
 ```
 
@@ -472,6 +472,10 @@ What a page shows is in the query of its address: `repository`, `search`, `filte
 ### Status and next step of an extension
 
 `src/app/utils/extension-status.util.ts` has the one place that decides the status, the next step, the filters and the order. `RunningEventsService` asks for running events every 3 seconds while something runs, every 30 seconds otherwise, and not while the browser tab is hidden. It updates the progress in the store and tells with `changed$` when the list has to be read again. After an action of the page call `askAgain()`.
+
+### Page of an extension
+
+`extension-page` shows all about one extension from a single answer of the server (`/easyhac/extensions/{id}/repository/{code}/details`), so its status, versions and nodes always belong to the same moment. `src/app/utils/extension-page.util.ts` decides which actions it offers, which one is the main one, and what it says after a failure. An action that is off stays in the order of the tab key and says why (`aria-disabled` and `aria-describedby`, not `disabled`).
 
 ### Narrow screens
 

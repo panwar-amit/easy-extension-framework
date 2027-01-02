@@ -27,7 +27,7 @@ To update the repository from the remote location in SAP Commerce Administration
 
   *Figure | Repository configured but not checked out yet*
 
-- Click on **Update** button
+- Click on **Fetch** button
 - You will see the latest extensions updated on screen.
 
   ![Repository updated successfully](../../../assets/images/repository-updated-successfully.png){ width=800 }

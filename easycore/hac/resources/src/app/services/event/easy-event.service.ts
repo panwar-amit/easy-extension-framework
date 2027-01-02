@@ -29,11 +29,6 @@ export class EasyEventService extends BaseService {
     return this.easyHacApiService.get(url, headers);
   }
 
-  getNodeStatusForExtension(repository: string, extension: string, context: string, headers: Headers) {
-    const url = `${context}/easyhac/event/node-status/extension/${extension}/repository/${repository}`;
-    return this.easyHacApiService.get(url, headers);
-  }
-
   /** What is running in the cluster, whoever has started it */
   getRunningEvents(context: string, headers: Headers) {
     return this.easyHacApiService.get(`${context}/easyhac/event/running`, headers);

@@ -9,5 +9,5 @@
  * license agreement you entered into with SAP.
  */
 
-export type { Extension, ExtensionOperationPlan, RunningEvent, RunningEvents } from './extension.model';
+export type { Extension, ExtensionDetails, ExtensionNode, ExtensionOperationPlan, LastEvent, Requirement, RunningEvent, RunningEvents } from './extension.model';
 export type { Repository, RepositoryOperationPlan, InstallerResponse } from './repository.model';

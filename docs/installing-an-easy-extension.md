@@ -138,7 +138,7 @@ The list shows the status of each extension in words, and a button for the next 
 | Last action failed | The last action ended with an error | **See what failed** opens the event log |
 | Installing, 45 % | An action is running on a node of the cluster | **Follow** opens the event log |
 | Update available | The repository has another content than the installed one | **Upgrade** |
-| Installed, with warnings | The last action ended with a warning | **See the warning** opens the event log |
+| Installed, with warnings | The last action ended with a warning | **See the warning** opens the page of the extension with the reason |
 | No longer in the repository | It is installed, but the repository does not have it any more | |
 | Not installed | | **Install**, or **See requirements** if something has to be installed first |
 | Up to date | | |
@@ -153,11 +153,48 @@ If more than one is true, the first one in the table is shown. A new commit that
 
 While something runs, the page says above the list what it is, who has started it and how many nodes are done. This is also shown for actions of other users, after 30 seconds at most. Other actions on the same repository wait until it is done.
 
-Click the name of an extension to see its details and the other actions: reload, uninstall and the event logs.
+### Page of an Extension
+
+Click the name of an extension to open its page. The address leads to this page again, so you can send it to somebody.
 
 <figure markdown="1" style="text-align:center">
 
-![Details of an extension](assets/images/extension-details.png)
+![Page of an extension](assets/images/extension-details.png)
 
-<figcaption><u>Figure 3 — Details of an extension with all actions.</u></figcaption>
+<figcaption><u>Figure 3 — Page of an extension with its actions, versions, requirements and nodes.</u></figcaption>
 </figure>
+
+| Part | What it says |
+|---|---|
+| Top | The status, and the actions that are possible now. The most useful one comes first |
+| **Versions** | The installed version with its date and user, and the version in the repository |
+| **Requires** | All that the extension requires: other easy extensions, extensions of SAP Commerce and the version of the framework, each with its state |
+| **Required by** | The installed extensions that require this one |
+| **Nodes** | What the last action has done on each node. *Not started* means that the action stopped before it came to this node |
+| **About** | The repository, the authors, the tags, the link to the documentation and the id |
+
+A link to the documentation is only shown if it begins with `http://` or `https://`.
+
+#### If Something Is Missing
+
+An extension can't be installed while something that it requires is missing. The page says so before you try, and **Install** is off:
+
+1. Under **Requires**, click the button that leads to the missing extension, and install it there.
+2. Go back. The page checks the requirements again.
+3. Click **Install** when nothing is missing any more.
+
+If a requirement is *Unknown*, no repository of the shop has it. Add its repository first. An extension of SAP Commerce that is missing has to be added to the build of the shop.
+
+#### After a Failure
+
+<figure markdown="1" style="text-align:center">
+
+![Page of an extension after a failed upgrade](assets/images/extension-failed.png)
+
+<figcaption><u>Figure 4 — A failed upgrade with its reason and what you can do.</u></figcaption>
+</figure>
+
+The page has the version, the node, the step and the message, what the other nodes did, and what you can do now. **Open the log** has all details.
+
+- If the first node fails, the other nodes don't start, and the version before stays the installed one. What the steps before the failure have changed on the first node stays until the next installation or reload.
+- If only another node fails, the new version is installed, and works on the nodes that are *Done*. Reload the extension to load it on all nodes again.

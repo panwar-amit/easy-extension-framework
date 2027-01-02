@@ -16,7 +16,6 @@ export { EasyInstallerService, InstallerEventType, InstallerEventTypeTextMapping
 export type { InstallerEventTypeValue } from './installer';
 export { AccessService } from './access.service';
 export { ExtensionActionService } from './extension-action.service';
-export { ExtensionDisplayService } from './extension-display.service';
 export { ExtensionProcessService } from './extension-process.service';
 export type { ExtensionAction } from './extension-process.service';
 export { PageAddressService } from './page-address.service';

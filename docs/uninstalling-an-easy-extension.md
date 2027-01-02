@@ -87,11 +87,11 @@ Nothing starts before you click the button with the name of the extension. If th
 
 The button is only there for users who may change something. See [Users of the Easy tab](building-blocks/easy-core/easy-installer/index.md#users-of-the-easy-tab).
 
-Click the name of the extension to open its details, then click **Uninstall**. Review the confirmation dialog before proceeding, because the uninstall ImpEx scripts may change persistent data.
+Click the name of the extension to open its page, then click **Uninstall…**. Review the confirmation dialog before proceeding, because the uninstall ImpEx scripts may change persistent data.
 
 <figure markdown="1" style="text-align:center">
 
-![Details of an extension with the button Uninstall](assets/images/extension-details.png)
+![Page of an extension with the button Uninstall](assets/images/extension-details.png)
 
-<figcaption><u>Figure 2 — The button Uninstall in the details of an extension.</u></figcaption>
+<figcaption><u>Figure 2 — The button Uninstall on the page of an extension.</u></figcaption>
 </figure>

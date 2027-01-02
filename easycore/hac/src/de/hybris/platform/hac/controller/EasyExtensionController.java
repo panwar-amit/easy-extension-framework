@@ -1,7 +1,9 @@
 package de.hybris.platform.hac.controller;
 
 import com.sap.cx.boosters.easy.core.administration.EasyAdministrationService;
+import com.sap.cx.boosters.easy.core.administration.EasyExtensionDetailsService;
 import com.sap.cx.boosters.easy.core.data.EasyExtension;
+import com.sap.cx.boosters.easy.core.data.EasyExtensionDetailsData;
 import com.sap.cx.boosters.easy.core.data.EasyExtensionOperationPlanData;
 import com.sap.cx.boosters.easy.core.enums.EasyEventType;
 import com.sap.cx.boosters.easy.core.enums.EasyEventTypeEnum;
@@ -45,6 +47,9 @@ public class EasyExtensionController {
     @Resource
     private EasyAdministrationService easyAdministrationService;
 
+    @Resource
+    private EasyExtensionDetailsService easyExtensionDetailsService;
+
 
     /**
      * Shows the page with the extensions of all repositories in the SAP Commerce Administration Console (HAC). The query
@@ -74,6 +79,20 @@ public class EasyExtensionController {
         }
         LOG.debug("Retrieved details for extension [{}:{}]", code, id);
         return ResponseEntity.ok(EasyConsoleData.forCurrentUser(extension));
+    }
+
+    /**
+     * Retrieves all that the page of an extension shows.
+     *
+     * @param id   the extension id
+     * @param code the repository code
+     * @return the extension with its requirements, its last event and the nodes
+     */
+    @GetMapping(value = "/{id}/repository/{code}/details", produces = MediaType.APPLICATION_JSON_VALUE)
+    public EasyExtensionDetailsData getDetails(@PathVariable final String id, @PathVariable final String code) {
+        final EasyExtensionDetailsData details = easyExtensionDetailsService.getDetails(code, id);
+        EasyConsoleData.forCurrentUser(details.getExtension());
+        return details;
     }
 
     /**

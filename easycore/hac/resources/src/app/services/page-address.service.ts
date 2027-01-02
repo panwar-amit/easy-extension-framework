@@ -43,7 +43,10 @@ const EMPTY: PageAddress = { repository: '', search: '', filter: '', sort: '', e
 export class PageAddressService implements OnDestroy {
   private readonly state = new BehaviorSubject<PageAddress>(readAddress(window.location.search));
   readonly state$ = this.state.asObservable();
-  private readonly popHandler = () => this.state.next(readAddress(window.location.search));
+  private readonly popHandler = () => {
+    this.moved = true;
+    this.state.next(readAddress(window.location.search));
+  };
 
   constructor() {
     window.addEventListener('popstate', this.popHandler);
@@ -57,6 +60,9 @@ export class PageAddressService implements OnDestroy {
     return this.state.value;
   }
 
+  /** The user has gone somewhere else on this page */
+  moved = false;
+
   /** The page that is open */
   page: PageName = 'repositories';
 
@@ -65,6 +71,7 @@ export class PageAddressService implements OnDestroy {
     const next = { ...this.state.value, ...changes };
     const query = writeAddress(next);
     if (query === writeAddress(this.state.value)) return;
+    this.moved = true;
     const typing = Object.keys(changes).join() === 'search' && !!this.state.value.search;
     window.history[typing ? 'replaceState' : 'pushState'](null, '', window.location.pathname + query);
     this.state.next(next);

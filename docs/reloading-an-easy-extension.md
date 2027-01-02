@@ -114,13 +114,13 @@ You can manually trigger a reload at any time from the SAP Commerce Cloud Admini
 
 If other installed extensions require it, HAC names them and asks before it reloads all of them. Otherwise the reload starts at once.
 
-Click the name of the extension to open its details, then click **Reload**.
+Click the name of the extension to open its page, then click **Reload**.
 
 <figure markdown="1" style="text-align:center">
 
-![Details of an extension with the button Reload](assets/images/extension-details.png)
+![Page of an extension with the button Reload](assets/images/extension-details.png)
 
-<figcaption><u>Figure 2 — The button Reload in the details of an extension.</u></figcaption>
+<figcaption><u>Figure 2 — The button Reload on the page of an extension.</u></figcaption>
 </figure>
 
-The HAC submits a reload extension event to the installer endpoint. The list shows the progress. To see the event logs, click **Follow** while it runs, or **View Event Logs** in the details afterwards.
+The HAC submits a reload extension event to the installer endpoint. The list shows the progress. To see the event logs, click **Follow** while it runs, or **Open the log** on the page of the extension afterwards.

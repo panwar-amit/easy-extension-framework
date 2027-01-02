@@ -12,18 +12,19 @@ const schema = {
 };
 
 const button = (scope: Page | Locator, name: string | RegExp) => scope.locator('ui5-button:visible', { hasText: name });
+const take = (page: Page, action: string) => page.locator(`.ext-page-actions [data-action="${action}"]`).click();
 const question = (page: Page) => page.locator('ui5-dialog.ext-question-dialog');
 const wizard = (page: Page) => page.locator('#editor_holder');
 const field = (page: Page, name: string) => page.locator(`#editor_holder [name="root[${name}]"]`);
 
 async function openDetail(page: Page, name: string): Promise<void> {
   await page.getByText(name, { exact: true }).first().click();
-  await expect(page.locator('.ext-detail-body')).toBeVisible();
+  await expect(page.locator('.ext-page')).toBeVisible();
 }
 
 async function openWizard(page: Page): Promise<void> {
   await openDetail(page, 'Name of tax');
-  await button(page, /^\s*Install\s*$/).last().click();
+  await take(page, 'install');
   await button(page, /^\s*Next\s*$/).click();
   await expect(field(page, 'endpoint')).toBeVisible();
 }
@@ -85,7 +86,7 @@ test.describe('questions', () => {
   test('uninstalls after the question, which has the focus on Cancel', async ({ page }) => {
     const shop = await openPage(page, [repository([installed('points')])], { '/points/repository/shop/plan': { json: plan({ nodes: 2, masterNodeGroup: 'backend' }) } });
     await openDetail(page, 'Name of points');
-    await button(page, 'Uninstall').last().click();
+    await take(page, 'uninstall');
     await expect(question(page)).toContainText('removed from all 2 nodes');
     await expect(page.locator('#ext-question-cancel')).toBeFocused();
     expect(shop.sent).toEqual([]);
@@ -97,11 +98,11 @@ test.describe('questions', () => {
   test('does nothing after Escape', async ({ page }) => {
     const shop = await openPage(page, [repository([installed('points')])]);
     await openDetail(page, 'Name of points');
-    await button(page, 'Uninstall').last().click();
+    await take(page, 'uninstall');
     await expect(page.locator('#ext-question-cancel')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(question(page).locator('.ext-question-body')).toBeHidden();
-    await expect(page.locator('.ext-detail-body')).toBeVisible();
+    await expect(page.locator('.ext-page')).toBeVisible();
     expect(shop.sent).toEqual([]);
   });
 
@@ -110,7 +111,7 @@ test.describe('questions', () => {
       '/points/repository/shop/plan': { json: plan({ dependents: [{ id: 'mails', name: 'Mails', installedVersion: '1.0.1' }], problems: ['blocked'] }) },
     });
     await openDetail(page, 'Name of points');
-    await button(page, 'Uninstall').last().click();
+    await take(page, 'uninstall');
     await expect(question(page)).toContainText('Mails 1.0.1');
     await expect(page.locator('.ext-question-confirm')).toHaveCount(0);
   });
@@ -118,11 +119,11 @@ test.describe('questions', () => {
   test('reloads at once without dependents, and asks with them', async ({ page }) => {
     const shop = await openPage(page, [repository([installed('points')])]);
     await openDetail(page, 'Name of points');
-    await button(page, 'Reload').last().click();
+    await take(page, 'reload');
     await expect.poll(() => shop.sent.length).toBe(1);
 
     shop.answers['/plan'] = { json: plan({ dependents: [{ id: 'mails', name: 'Mails' }] }) };
-    await button(page, 'Reload').last().click();
+    await take(page, 'reload');
     await expect(page.locator('.ext-question-confirm')).toContainText('Reload 2 extensions');
     expect(shop.sent).toHaveLength(1);
   });
@@ -131,8 +132,7 @@ test.describe('questions', () => {
     await openPage(page, [repository([installed('points')], { readOnly: true, bulkOperationsEnabled: true })]);
     await expect(page.locator('.easy-read-only')).toContainText('hac_console_easy_admin');
     await openDetail(page, 'Name of points');
-    for (const name of ['Uninstall', 'Reload', 'Update', 'Install']) await expect(button(page, name)).toHaveCount(0);
-    await expect(page.locator('.ext-detail-read-only')).toBeVisible();
+    await expect(page.locator('.ext-page-actions button')).toHaveCount(0);
   });
 });
 
@@ -164,7 +164,7 @@ test.describe('states', () => {
 
   test('shows a failed update above the list', async ({ page }) => {
     await openPage(page, [repository([installed('points')], { lastUpdateStatus: 'FAILED', lastUpdateEventId: 'event-7', lastUpdateTime: '2027-01-02T09:00:00Z' })]);
-    await expect(page.locator('.repo-ext-update-failed')).toContainText('The last update of Shop extensions failed');
+    await expect(page.locator('.repo-ext-update-failed')).toContainText('Shop extensions could not be fetched');
     await expect(page.getByText('Name of points').first()).toBeVisible();
   });
 
@@ -181,7 +181,7 @@ test.describe('states', () => {
     await page.clock.install();
     const shop = await openPage(page, [repository([extension('points')])], { '/installer/process': { status: 500, json: { message: 'The node has no space left.' } } });
     await openDetail(page, 'Name of points');
-    await button(page, /^\s*Install\s*$/).last().click();
+    await take(page, 'install');
     const error = page.locator('.easy-message--error');
     await expect(error).toHaveText(/The node has no space left\./);
     await page.clock.runFor(120_000);

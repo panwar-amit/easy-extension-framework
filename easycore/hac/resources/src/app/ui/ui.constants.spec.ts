@@ -11,7 +11,6 @@
 
 import {
   DESIGN_BY_STATUS,
-  PROGRESS_STYLE_BY_STATUS,
   TASK_NAME_MAPPING,
   COLOR_SCHEME_BY_STATUS,
   BADGE_ICON_BY_STATUS,
@@ -24,13 +23,6 @@ describe('ui.enum', () => {
     it('should map RUNNING to Information', () => expect(DESIGN_BY_STATUS.RUNNING).toBe('Information'));
     it('should map WARNING to Attention', () => expect(DESIGN_BY_STATUS.WARNING).toBe('Attention'));
     it('should map CREATED to Default', () => expect(DESIGN_BY_STATUS.CREATED).toBe('Default'));
-  });
-
-  describe('PROGRESS_STYLE_BY_STATUS', () => {
-    it('should map SUCCESS to Success', () => expect(PROGRESS_STYLE_BY_STATUS.SUCCESS).toBe('Success'));
-    it('should map FAILED to Error', () => expect(PROGRESS_STYLE_BY_STATUS.FAILED).toBe('Error'));
-    it('should map RUNNING to Information', () => expect(PROGRESS_STYLE_BY_STATUS.RUNNING).toBe('Information'));
-    it('should map WARNING to Warning', () => expect(PROGRESS_STYLE_BY_STATUS.WARNING).toBe('Warning'));
   });
 
   describe('TASK_NAME_MAPPING', () => {

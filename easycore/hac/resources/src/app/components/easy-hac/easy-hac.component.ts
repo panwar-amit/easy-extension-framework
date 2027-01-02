@@ -9,6 +9,7 @@
  * license agreement you entered into with SAP.
  */
 
+import { AsyncPipe } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation, inject } from '@angular/core';
 import { TranslatePipe, TranslationService } from '../../i18n';
 import { PageAddressService, PageName } from '../../services';
@@ -23,7 +24,7 @@ const PAGES: { name: PageName; help: string }[] = [
 @Component({
   selector: 'app-easy-hac',
   standalone: true,
-  imports: [RepositoriesComponent, TranslatePipe],
+  imports: [AsyncPipe, RepositoriesComponent, TranslatePipe],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './easy-hac.component.html',

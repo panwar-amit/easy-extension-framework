@@ -30,6 +30,7 @@ import { ExtensionQuestionDialogComponent } from '../extension-question-dialog/e
 import { RunningEventsComponent } from '../running-events/running-events.component';
 import { MessagesComponent } from '../messages/messages.component';
 import { TimePipe, TranslatePipe, TranslationService } from '../../i18n';
+import { ExtensionPageComponent } from '../extension-page/extension-page.component';
 import { ExtensionsComponent } from '../extensions/extensions.component';
 
 /** So that the message stays short */
@@ -38,7 +39,7 @@ const MAX_NAMES = 5;
 @Component({
   selector: 'app-repositories',
   standalone: true,
-  imports: [TimePipe, ExtensionsComponent, MessagesComponent, ExtensionQuestionDialogComponent, RepositoryComponent, EasyInstallWizardComponent, EasyEventDetailsComponent, TranslatePipe, RunningEventsComponent],
+  imports: [TimePipe, ExtensionPageComponent, ExtensionsComponent, MessagesComponent, ExtensionQuestionDialogComponent, RepositoryComponent, EasyInstallWizardComponent, EasyEventDetailsComponent, TranslatePipe, RunningEventsComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './repositories.component.html',

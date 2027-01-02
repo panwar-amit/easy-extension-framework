@@ -160,14 +160,14 @@ describe('ExtensionListComponent', () => {
       expect(events).toMatchObject([[AppEvent.INSTALL_WIZARD_OPEN, { extensionId: 'tax', repoCode: 'shop' }]]);
     });
 
-    it.each([[{ system: true }], [{ missingRequirements: ['x'] }]])('opens the details for %o', (more) => {
+    it.each([[{ system: true }], [{ missingRequirements: ['x'] }], [{ installed: true, lastEventStatus: 'FAILED' as const }], [{ installed: true, lastEventStatus: 'WARNING' as const }]])('opens the page of the extension for %o', (more) => {
       set({ extensions: [extension('tax', more)] });
       step().click();
       expect(TestBed.inject(PageAddressService).current.extension).toEqual({ repository: 'shop', id: 'tax' });
     });
 
-    it.each(['FAILED', 'RUNNING', 'WARNING'] as const)('opens the last event after %s', (lastEventStatus) => {
-      set({ extensions: [extension('tax', { installed: true, lastEventStatus })] });
+    it('opens the log of a running event', () => {
+      set({ extensions: [extension('tax', { installed: true, lastEventStatus: 'RUNNING' })] });
       step().click();
       expect(events).toEqual([[AppEvent.EVENT_DETAILS_OPEN, { extensionId: 'tax', repoCode: 'shop' }]]);
     });

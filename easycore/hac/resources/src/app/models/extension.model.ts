@@ -44,7 +44,65 @@ export interface Extension {
   hiddenSettings?: string[] | null;
   tags?: string[];
   authors?: string[];
+  vendor?: string | null;
+  groupId?: string | null;
+  /** An address that the extension names, which can be anything */
+  documentation?: string | null;
+  /** A node stays out of service if it can't load the extension while it starts */
+  requiredForStartup?: boolean;
   [key: string]: unknown;
+}
+
+/** Something that an extension requires, or an extension that requires it */
+export interface Requirement {
+  kind: 'EASY' | 'COMMERCE' | 'FRAMEWORK';
+  /** For the framework its version */
+  id: string;
+  name?: string | null;
+  /** Nothing if no repository of this shop has it */
+  repository?: string | null;
+  /** The installed one */
+  version?: string | null;
+  state: 'DONE' | 'NOT_INSTALLED' | 'UNKNOWN' | 'NOT_DEPLOYED' | 'NOT_COMPATIBLE';
+}
+
+/** What a node has done with the last event */
+export interface ExtensionNode {
+  id: string;
+  name: string;
+  /** Also WAITING and NOT_STARTED */
+  status: string;
+  /** No longer in the cluster */
+  left?: boolean;
+  /** The task that has failed or has a warning. Without a step it was a check before the first one */
+  task?: string | null;
+  step?: number | null;
+  steps?: number | null;
+  message?: string | null;
+}
+
+export interface LastEvent {
+  eventId: string;
+  type: string;
+  status: string;
+  startup?: boolean;
+  start: string | number;
+  user?: string | null;
+  version?: string | null;
+  /** The installation has failed after its types were changed */
+  typesTakenBack?: boolean;
+  nodes: ExtensionNode[];
+}
+
+/** All that the page of an extension shows, in one answer so that its parts belong together */
+export interface ExtensionDetails {
+  extension: Extension;
+  /** Those that are missing come first */
+  requirements: Requirement[];
+  requiredBy: Requirement[];
+  installedAt?: string | number | null;
+  installedBy?: string | null;
+  lastEvent?: LastEvent | null;
 }
 
 /** An event that is running in the cluster */

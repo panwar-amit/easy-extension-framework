@@ -39,7 +39,7 @@
   @if (repoList[0].readOnly) {
     <p class="easy-read-only">{{ 'access.readOnly' | translate }}</p>
   }
-  @if (missing) {
+  @if (missing && !state.extension) {
     <div class="easy-outdated easy-missing" role="alert">
       <span>{{ 'page.missing' | translate: { name: missing } }}</span>
       <a [href]="address.href('extensions')">{{ 'page.allExtensions' | translate }}</a>
@@ -51,7 +51,15 @@
     </div>
   }
   <app-running-events [events]="shownEvents" [repositories]="repoList" [extensions]="extensions"></app-running-events>
-  @if (page === 'extensions') {
+  @if (state.extension && missing === state.extension.id) {
+    <div class="easy-state easy-missing" role="alert">
+      <h1>{{ 'page.missing' | translate: { name: missing } }}</h1>
+      <p>{{ 'page.missingText' | translate }}</p>
+      <a [href]="address.href('extensions')">{{ 'page.allExtensions' | translate }}</a>
+    </div>
+  } @else if (state.extension) {
+    <app-extension-page [shown]="state.extension" [repositories]="repoList" [busyRepositories]="busyRepositories" (fetchRepository)="updateRepository($event)"></app-extension-page>
+  } @else if (page === 'extensions') {
     <app-extensions [repositories]="repoList" [busyRepositories]="busyRepositories" [checking]="checking" (check)="checkForUpdates()"></app-extensions>
   } @else {
     <ui5-tabcontainer id="repo-tabs-container" (tab-select)="openTab($event)">

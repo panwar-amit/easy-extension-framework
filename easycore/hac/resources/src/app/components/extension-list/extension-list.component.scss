@@ -169,42 +169,6 @@ table.ext-table {
   overflow: hidden;
 }
 
-.ext-status {
-  border-radius: 0.25rem;
-  display: inline-block;
-  font-size: var(--sapFontSmallSize);
-  font-weight: bold;
-  overflow-wrap: normal;
-  padding: 0.2rem 0.5rem;
-}
-
-.ext-status--failed {
-  background: var(--sapErrorBackground);
-  color: var(--sapNegativeTextColor);
-}
-
-.ext-status--running,
-.ext-status--update {
-  background: var(--sapInformationBackground);
-  color: var(--sapInformativeTextColor);
-}
-
-.ext-status--warning,
-.ext-status--gone {
-  background: var(--sapWarningBackground);
-  color: var(--sapCriticalTextColor);
-}
-
-.ext-status--upToDate {
-  background: var(--sapSuccessBackground);
-  color: var(--sapPositiveTextColor);
-}
-
-.ext-status--notInstalled {
-  background: var(--sapNeutralBackground);
-  color: var(--sapNeutralTextColor);
-}
-
 .ext-more {
   align-items: center;
   color: var(--sapTextColor);

@@ -74,10 +74,13 @@ test.describe('list of extensions', () => {
     expect(sent).toMatchObject([{ eventType: 'INSTALL_EXTENSION', repository: 'shop', extension: 'export' }]);
   });
 
-  test('shows what is missing for an installation', async ({ page }) => {
+  test('shows what is missing for an installation, and what has failed', async ({ page }) => {
     await openPage(page, shop(), {}, 'extensions/');
     await row(page, 'Gift Cards').locator('ui5-button').click();
-    await expect(page.locator('.ext-detail-requirements')).toContainText("'tax' is not installed");
+    await expect(page.locator('.ext-requires')).toBeVisible();
+    await page.goBack();
+    await row(page, 'Loyalty Points').locator('ui5-button').click();
+    await expect(page.locator('.ext-note--failed')).toBeVisible();
   });
 
   test('shows an action of another user without a reload', async ({ page }) => {

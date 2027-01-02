@@ -13,7 +13,7 @@
   @if (repoLastUpdateStatus === 'FAILED') {
     <div class="easy-outdated repo-ext-update-failed">
       <span>{{ (extensionsKnown ? 'repo.updateFailed' : 'repo.firstUpdateFailed') | translate: { name: repoName, time: (repoLastUpdateTime | time) } }}</span>
-      <ui5-button icon="activities" design="Transparent" (click)="openEventDetails(repoLastUpdateEventId)">{{ 'extensionDetail.viewEventLogs' | translate }}</ui5-button>
+      <ui5-button icon="activities" design="Transparent" (click)="openEventDetails(repoLastUpdateEventId)">{{ 'common.openLog' | translate }}</ui5-button>
     </div>
   }
   @if (loadError && extensionsKnown) {
@@ -33,7 +33,7 @@
           icon-end
           (click)="update.emit()"
           (keydown.enter)="update.emit()"
-        >{{ 'common.update' | translate }}</ui5-button>
+        >{{ 'common.fetch' | translate }}</ui5-button>
       </ui5-busy-indicator>
     }
 
@@ -68,7 +68,7 @@
         icon="activities"
         [design]="operationEvent.status === 'FAILED' ? 'Negative' : 'Default'"
         (click)="openEventDetails(operationEvent.eventId)"
-      >{{ 'extensionDetail.viewEventLogs' | translate }}</ui5-button>
+      >{{ 'common.openLog' | translate }}</ui5-button>
     </div>
   }
 
@@ -108,6 +108,4 @@
       (action)="performAction($event)"
     ></app-extension-list>
   }
-
-  <app-extension-details [extension]="chosen" [busy]="busy || operationRunning" (action)="performAction($event.detail)"></app-extension-details>
 </div>

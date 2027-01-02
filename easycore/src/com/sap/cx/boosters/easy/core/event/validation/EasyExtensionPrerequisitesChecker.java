@@ -4,6 +4,7 @@
 
 package com.sap.cx.boosters.easy.core.event.validation;
 
+import com.sap.cx.boosters.easy.core.data.EasyRequirementData;
 import com.sap.cx.boosters.easy.core.model.EasyExtensionModel;
 
 import java.util.Collection;
@@ -36,6 +37,12 @@ public interface EasyExtensionPrerequisitesChecker {
      * @return a sentence for each easy extension that it requires and that is not installed
      */
     List<String> findMissingExtensions(EasyExtensionModel extension, Collection<EasyExtensionModel> installed);
+
+    /**
+     * @param extension the extension to install or to update
+     * @return all that it requires, also what is there. What is missing comes first, in the order in which it can be installed
+     */
+    List<EasyRequirementData> findRequirements(EasyExtensionModel extension);
 
     /**
      * @param extension the extension to uninstall

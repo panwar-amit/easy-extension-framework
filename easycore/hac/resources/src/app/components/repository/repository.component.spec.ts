@@ -157,22 +157,6 @@ describe('RepositoryComponent', () => {
   });
 
   describe('address', () => {
-    it('opens the extension that the address names, and not one of another repository', async () => {
-      const address = TestBed.inject(PageAddressService);
-      const state = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
-      mockExtService.getExtensionsForRepository.mockResolvedValue([createMockExtension({ id: 'points' })]);
-      fixture.detectChanges();
-      await component.getExtensions();
-
-      address.change({ extension: { repository: 'other', id: 'points' } });
-      expect(component.chosen).toBeNull();
-      address.change({ extension: { repository: 'test-repo', id: 'points' } });
-      expect(component.chosen?.id).toBe('points');
-      address.change({ extension: null });
-      expect(component.chosen).toBeNull();
-      state.mockRestore();
-    });
-
     it('writes the search into the address, with the repository if that is not in it yet', () => {
       const address = TestBed.inject(PageAddressService);
       const change = vi.spyOn(address, 'change').mockImplementation(() => {});
@@ -426,7 +410,7 @@ describe('RepositoryComponent', () => {
       mockExtService.getExtensionsForRepository.mockResolvedValue(createMockExtensions(1, { repoCode: 'test-repo' }));
       await show();
       const banner = page().querySelector('.repo-ext-update-failed') as HTMLElement;
-      expect(banner.textContent).toContain('The last update of My repository failed');
+      expect(banner.textContent).toContain('My repository could not be fetched');
       (banner.querySelector('ui5-button') as HTMLElement).click();
       document.removeEventListener(AppEvent.EVENT_DETAILS_OPEN, listener);
       expect(opened).toEqual([{ eventId: 'evt-9' }]);

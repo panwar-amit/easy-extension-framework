@@ -16,10 +16,13 @@
       <a [href]="address.href(page.name)" [attr.aria-current]="page === current ? 'page' : null">{{ 'page.' + page.name | translate }}</a>
     }
   </nav>
-  <h1>{{ 'page.' + current.name | translate }}</h1>
-  <p class="easy-about">
-    {{ 'page.' + current.name + '.about' | translate }}
-    <a [href]="current.help" target="_blank" rel="noopener">{{ 'page.help' | translate }}</a>
-  </p>
+  <!-- The page of an extension has its own title -->
+  @if (!(address.state$ | async)?.extension) {
+    <h1>{{ 'page.' + current.name | translate }}</h1>
+    <p class="easy-about">
+      {{ 'page.' + current.name + '.about' | translate }}
+      <a [href]="current.help" target="_blank" rel="noopener">{{ 'page.help' | translate }}</a>
+    </p>
+  }
   <app-repositories [page]="current.name"></app-repositories>
 </div>

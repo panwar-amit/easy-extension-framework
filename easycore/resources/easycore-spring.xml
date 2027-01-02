@@ -422,6 +422,18 @@
                   value="#{configurationService.configuration.getString('easy.master.nodegroup', 'integration')}"/>
     </bean>
 
+    <alias name="defaultEasyExtensionDetailsService" alias="easyExtensionDetailsService"/>
+    <bean id="defaultEasyExtensionDetailsService"
+          class="com.sap.cx.boosters.easy.core.administration.impl.DefaultEasyExtensionDetailsService">
+        <property name="easyExtensionService" ref="easyExtensionService"/>
+        <property name="easyExtensionPrerequisitesChecker" ref="easyExtensionPrerequisitesValidator"/>
+        <property name="easyEventDao" ref="easyEventDao"/>
+        <property name="clusterService" ref="clusterService"/>
+        <property name="easyExtensionModelToDomainConverter" ref="easyExtensionInListConverter"/>
+        <property name="easyLastEventPopulator" ref="easyLastEventPopulator"/>
+        <property name="eventLogDataConverter" ref="eventLogDataConverter"/>
+    </bean>
+
     <alias name="defaultEasyAdministrationService" alias="easyAdministrationService"/>
     <bean id="defaultEasyAdministrationService"
           class="com.sap.cx.boosters.easy.core.administration.impl.DefaultEasyAdministrationService">

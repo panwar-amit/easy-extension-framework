@@ -5,7 +5,7 @@ const shop = () => [
   repository([installed('points'), extension('gift')]),
   repository([extension('points', { name: 'Sample points', repoCode: 'samples' }), extension('hello', { repoCode: 'samples' })], { code: 'samples', name: 'Samples' }),
 ];
-const details = (page: Page) => page.locator('.ext-detail-body');
+const details = (page: Page) => page.locator('.ext-page');
 const names = (page: Page) => page.locator('.ext-name a:visible');
 const search = (page: Page) => page.locator('ui5-input.ext-search:visible').locator('input');
 
@@ -38,13 +38,14 @@ test.describe('address', () => {
     const other = await context.newPage();
     await openPage(other, shop(), {}, `extensions/${new URL(page.url()).search}`);
     await expect(details(other)).toBeVisible();
+    await other.locator('.ext-crumbs a').click();
     await expect(other.locator('.easy-repository-filter')).toHaveValue('samples');
   });
 
-  test('closing the details changes the address', async ({ page }) => {
+  test('the link back changes the address', async ({ page }) => {
     await openPage(page, shop(), {}, 'extensions/?extension=samples%2Fpoints');
-    await expect(page.locator('ui5-dialog[open]')).toContainText('Sample points');
-    await page.keyboard.press('Escape');
+    await expect(details(page)).toContainText('Sample points');
+    await page.locator('.ext-crumbs a').click();
     await expect(details(page)).toBeHidden();
     await expect(page).toHaveURL(/extensions\/$/);
   });
@@ -89,7 +90,7 @@ test.describe('address', () => {
 
   test('an action goes to the repository of the extension', async ({ page }) => {
     const { sent } = await openPage(page, shop(), {}, 'extensions/?extension=samples%2Fpoints');
-    await page.locator('ui5-dialog[open] ui5-button', { hasText: 'Install' }).click();
+    await page.locator('.ext-action--main', { hasText: 'Install' }).click();
     await expect.poll(() => sent).toMatchObject([{ eventType: 'INSTALL_EXTENSION', repository: 'samples', extension: 'points' }]);
   });
 });
@@ -101,7 +102,7 @@ for (const width of [320, 390, 720, 1280]) {
     await openPage(page, [repository([long, extension('gift')]), ...shop().slice(1)], {}, 'extensions/');
     const fits = async () => {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-      const buttons = await page.locator('ui5-button:visible').evaluateAll((all) => all.map((button) => button.getBoundingClientRect()).map(({ left, right, height }) => ({ left, right, height })));
+      const buttons = await page.locator('ui5-button:visible, .ext-action:visible').evaluateAll((all) => all.map((button) => button.getBoundingClientRect()).map(({ left, right, height }) => ({ left, right, height })));
       expect(buttons.length).toBeGreaterThan(0);
       for (const { left, right, height } of buttons) {
         expect(left).toBeGreaterThanOrEqual(0);
@@ -113,9 +114,6 @@ for (const width of [320, 390, 720, 1280]) {
     await names(page).first().click();
     await expect(details(page)).toBeVisible();
     await fits();
-    const box = await page.locator('ui5-dialog[open]').evaluate((dialog) => dialog.getBoundingClientRect().width);
-    if (width < 800) expect(box).toBe(width);
-    else expect(box).toBeLessThan(width);
     await page.goto(page.url().replace(/extensions\/.*/, 'repositories/'));
     await expect(page.locator('.repo-ext-container:visible')).toBeVisible();
     await fits();

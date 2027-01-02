@@ -6,6 +6,7 @@ package com.sap.cx.boosters.easy.core.event.dao;
 import com.sap.cx.boosters.easy.core.enums.EasyEventStatusType;
 import com.sap.cx.boosters.easy.core.enums.EasyEventTypeEnum;
 import com.sap.cx.boosters.easy.core.model.EasyEventModel;
+import com.sap.cx.boosters.easy.core.model.EasyExtensionModel;
 import com.sap.cx.boosters.easy.core.model.EasyLocalEventModel;
 import com.sap.cx.boosters.easy.core.model.EasyRepositoryModel;
 
@@ -54,6 +55,20 @@ public interface EasyEventDao {
      * @return the last event of each repository itself, not of its extensions
      */
     List<EasyEventModel> findLatestRepositoryEvents();
+
+    /**
+     * @param extension the extension
+     * @param type      the type, or null for each
+     * @param count     the highest number of events
+     * @return its events, the last one first
+     */
+    List<EasyEventModel> findExtensionEvents(EasyExtensionModel extension, EasyEventTypeEnum type, int count);
+
+    /**
+     * @param nodeId the id of a node of the cluster
+     * @return the group under which the node has processed its last event
+     */
+    Optional<String> findNodeType(String nodeId);
 
     /**
      * @return the code of the event of any repository or extension that was started last

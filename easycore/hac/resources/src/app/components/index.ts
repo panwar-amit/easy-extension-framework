@@ -10,7 +10,7 @@
  */
 
 export { ExtensionsComponent } from './extensions/extensions.component';
-export { ExtensionDetailsComponent } from './extension-details/extension-details.component';
+export { ExtensionPageComponent } from './extension-page/extension-page.component';
 export { EasyHacComponent } from './easy-hac/easy-hac.component';
 export { RepositoriesComponent } from './repositories/repositories.component';
 export { RepositoryComponent } from './repository/repository.component';
@@ -20,7 +20,3 @@ export { RunningEventsComponent } from './running-events/running-events.componen
 export { ExtensionQuestionDialogComponent } from './extension-question-dialog/extension-question-dialog.component';
 export { MessagesComponent } from './messages/messages.component';
 export { EasyInstallWizardComponent } from './easy-install-wizard/easy-install-wizard.component';
-export { AbstractExtensionDetailComponent } from './extension-detail/abstract-extension-detail.component';
-export { CoreExtensionDetailComponent } from './extension-detail/core-extension-detail.component';
-export { LocalExtensionDetailComponent } from './extension-detail/local-extension-detail.component';
-export { SystemExtensionDetailComponent } from './extension-detail/system-extension-detail.component';

@@ -8,6 +8,7 @@ import com.sap.cx.boosters.easy.core.enums.EasyEventTypeEnum;
 import com.sap.cx.boosters.easy.core.event.dao.EasyEventDao;
 import com.sap.cx.boosters.easy.core.helper.ExistingItemsSearch;
 import com.sap.cx.boosters.easy.core.model.EasyEventModel;
+import com.sap.cx.boosters.easy.core.model.EasyExtensionModel;
 import com.sap.cx.boosters.easy.core.model.EasyLocalEventModel;
 import com.sap.cx.boosters.easy.core.model.EasyRepositoryModel;
 import de.hybris.platform.servicelayer.search.FlexibleSearchQuery;
@@ -18,6 +19,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -44,7 +46,13 @@ public class DefaultEasyEventDao implements EasyEventDao {
 
     private static final String OF_REPOSITORY = "SELECT {pk} FROM {EasyEvent} WHERE {repository} = ?repository AND {extension} IS NULL";
 
-    private static final String CODE_BY_START = "SELECT {code} FROM {EasyEvent} ORDER BY {start} DESC, {pk} DESC";
+    private static final String OF_EXTENSION = "SELECT {pk} FROM {EasyEvent} WHERE {extension} = ?extension";
+
+    private static final String LAST_FIRST = " ORDER BY {start} DESC, {pk} DESC";
+
+    private static final String NODE_TYPE = "SELECT {nodeType} FROM {EasyLocalEvent} WHERE {nodeId} = ?nodeId" + LAST_FIRST;
+
+    private static final String CODE_BY_START = "SELECT {code} FROM {EasyEvent}" + LAST_FIRST;
 
     private FlexibleSearchService flexibleSearchService;
 
@@ -90,6 +98,25 @@ public class DefaultEasyEventDao implements EasyEventDao {
     @Override
     public List<EasyEventModel> findLatestRepositoryEvents() {
         return this.search(LATEST_OF_REPOSITORIES, Map.of());
+    }
+
+    @Override
+    public List<EasyEventModel> findExtensionEvents(final EasyExtensionModel extension, final EasyEventTypeEnum type, final int count) {
+        final Map<String, Object> parameters = new HashMap<>(Map.of("extension", extension));
+        if (null != type) {
+            parameters.put("type", type);
+        }
+        final FlexibleSearchQuery query = new FlexibleSearchQuery(OF_EXTENSION + (null == type ? "" : " AND {type} = ?type") + LAST_FIRST, parameters);
+        query.setCount(count);
+        return existingItemsSearch.search(query);
+    }
+
+    @Override
+    public Optional<String> findNodeType(final String nodeId) {
+        final FlexibleSearchQuery query = new FlexibleSearchQuery(NODE_TYPE, Map.of("nodeId", nodeId));
+        query.setResultClassList(List.of(String.class));
+        query.setCount(1);
+        return flexibleSearchService.<String>search(query).getResult().stream().filter(Objects::nonNull).findFirst();
     }
 
     @Override

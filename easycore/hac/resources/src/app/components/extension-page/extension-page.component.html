@@ -1,0 +1,296 @@
+<!--
+  ~ [y] hybris Platform
+  ~
+  ~ Copyright (c) 2027 SAP SE or an SAP affiliate company. All rights reserved.
+  ~
+  ~ This software is the confidential and proprietary information of SAP
+  ~ ("Confidential Information"). You shall not disclose such Confidential
+  ~ Information and shall use it only in accordance with the terms of the
+  ~ license agreement you entered into with SAP.
+  -->
+
+<nav class="ext-crumbs" [attr.aria-label]="'detail.path' | translate">
+  <a [href]="href(null)" (click)="go($event, null)">{{ 'page.' + address.page | translate }}</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">{{ details ? extension.name : shown.id }}</span>
+</nav>
+
+@if (loadError && details) {
+  <div class="easy-outdated" role="alert">
+    <span>{{ 'detail.outdated' | translate }} {{ loadError }}</span>
+    <ui5-button design="Transparent" class="easy-state-retry" [disabled]="loading" (click)="load()">{{ 'common.tryAgain' | translate }}</ui5-button>
+  </div>
+}
+
+@if (!details) {
+  <div class="easy-state" [attr.aria-busy]="loading">
+    @if (loadError) {
+      <div role="alert">
+        <h1 tabindex="-1">{{ 'detail.failed' | translate: { name: shown.id } }}</h1>
+        <p>{{ loadError }}</p>
+      </div>
+      <ui5-button design="Emphasized" class="easy-state-retry" [disabled]="loading" (click)="load()">{{ 'common.tryAgain' | translate }}</ui5-button>
+    } @else {
+      <div role="status">
+        <ui5-busy-indicator active size="M" [text]="'common.loading' | translate" text-placement="Bottom"></ui5-busy-indicator>
+      </div>
+    }
+  </div>
+} @else {
+  <article class="ext-page">
+    <!-- Not <header>: the styles of the console mean their own one -->
+    <div class="ext-page-head">
+      <img class="ext-page-icon" alt="" [src]="extension.thumbnail || '/static/img/easy.png'" (error)="$any($event.target).src = '/static/img/easy.png'" />
+      <div class="ext-page-title">
+        <h1 tabindex="-1">{{ extension.name }}</h1>
+        <p class="ext-page-tags">
+          <!-- Only this is read out when it changes -->
+          <span role="status" [class]="'ext-status ext-status--' + status">{{ statusKey | translate: { progress: extension.progressPercentage ?? 0 } }}</span>
+          @if (missing.length && !extension.installed) {
+            <span class="ext-status ext-status--warning">{{ (missing.length === 1 ? 'detail.needs.one' : 'detail.needs') | translate: { count: missing.length } }}</span>
+          }
+        </p>
+        @if (extension.description) {
+          <p>{{ extension.description }}</p>
+        }
+        <p class="ext-page-versions">
+          {{ extension.installed ? ('detail.version.installed' | translate: { version: versions.installed }) : ('status.notInstalled' | translate) }}@if (versions.available && versions.available !== versions.installed) {{{ 'detail.version.available' | translate: { version: versions.available } }}}
+        </p>
+      </div>
+      <div class="ext-page-actions">
+        @for (offered of actions; track offered.action; let first = $first) {
+          <button
+            type="button"
+            class="ext-action"
+            [class.ext-action--main]="first"
+            [attr.data-action]="offered.action"
+            [attr.aria-disabled]="offered.blocked || (waits && offered.action !== 'follow') ? 'true' : null"
+            [attr.aria-describedby]="offered.blocked ? 'ext-off-missing' : waits && offered.action !== 'follow' ? 'ext-off-waits' : null"
+            (click)="offered.blocked || (waits && offered.action !== 'follow') || take(offered)"
+          >{{ offered.key | translate: offered.params }}</button>
+        }
+        @if (actions.length && actions[0].blocked) {
+          <p id="ext-off-missing" class="ext-page-off">{{ 'detail.off.missing' | translate }}</p>
+        }
+        @if (actions.length && waits && actions[0].action !== 'follow') {
+          <p id="ext-off-waits" class="ext-page-off">{{ (starting ? 'detail.off.starting' : 'detail.off.waits') | translate: { name: repositoryName } }}</p>
+        }
+      </div>
+    </div>
+
+    @if (failure; as failed) {
+      <section class="ext-note ext-note--failed" role="alert">
+        <h2>{{ failed.title.key | translate: failed.title.params }} <span class="ext-note-time">{{ details.lastEvent!.start | time }}</span></h2>
+        @for (node of failed.nodes; track node.id) {
+          <p>
+            <strong>{{ node.name }}</strong>@if (node.step) {, {{ 'failure.step' | translate: { step: node.step, steps: node.steps ?? 0 } }}}@if (node.task) {: {{ 'task.' + node.task | translate }}}
+          </p>
+          @if (node.message) {
+            <pre class="ext-note-message">{{ node.message }}</pre>
+          } @else {
+            <p>{{ 'failure.noMessage' | translate }}</p>
+          }
+        }
+        @if (failed.effects.length) {
+          <p>@for (effect of failed.effects; track effect.key) {{{ effect.key | translate: effect.params }} }</p>
+        }
+        <button type="button" class="ext-action" (click)="openLog()">{{ 'common.openLog' | translate }}</button>
+      </section>
+    }
+    @if (warnings.length) {
+      <section class="ext-note ext-note--warning">
+        <h2>{{ 'warning.title' | translate }} <span class="ext-note-time">{{ details.lastEvent!.start | time }}</span></h2>
+        @for (node of warnings; track node.id) {
+          <p><strong>{{ node.name }}</strong>@if (node.task) {: {{ 'task.' + node.task | translate }}}</p>
+          @if (node.message) {
+            <pre class="ext-note-message">{{ node.message }}</pre>
+          }
+        }
+        <button type="button" class="ext-action" (click)="openLog()">{{ 'common.openLog' | translate }}</button>
+      </section>
+    }
+    @if (actions.length && actions[0].blocked) {
+      <section class="ext-note ext-note--warning">
+        <h2>{{ (extension.installed ? 'requires.blockedUpgrade' : 'requires.blocked') | translate: { name: extension.name } }}</h2>
+        <p>{{ (needsInstallation ? 'requires.order' : 'requires.correct') | translate }}</p>
+      </section>
+    }
+    @if (extension.orphaned) {
+      <section class="ext-note ext-note--warning">
+        <h2>{{ 'status.gone' | translate }}</h2>
+        <p>{{ (extension.installed ? 'detail.gone.installed' : 'detail.gone') | translate: { name: repositoryName } }}</p>
+      </section>
+    }
+
+    <div class="ext-page-columns">
+      <div>
+        @if (failure && !access.readOnly) {
+          <section class="ext-card">
+            <h2>{{ 'failure.ways' | translate }}</h2>
+            <ol>
+              @for (way of failure.ways; track way.key) {
+                <li>{{ way.key | translate: way.params }}</li>
+              }
+            </ol>
+            <div class="ext-card-actions">
+              @if (failure.fetch && repository; as repo) {
+                <button type="button" class="ext-action" [attr.aria-disabled]="waits ? 'true' : null" (click)="waits || fetchRepository.emit(repo)">{{ 'detail.fetch' | translate }}</button>
+              }
+              @if (failure.reload) {
+                <button type="button" class="ext-action" [attr.aria-disabled]="waits ? 'true' : null" (click)="waits || reload()">{{ 'detail.reloadVersion' | translate: { version: versions.installed } }}</button>
+              }
+            </div>
+          </section>
+        }
+
+        @if (releases.length) {
+          <section class="ext-card">
+            <h2>{{ 'release.title' | translate }}</h2>
+            <label for="ext-release">{{ 'release.label' | translate }}</label>
+            <select id="ext-release" class="easy-repository-filter" [attr.aria-disabled]="waits ? 'true' : null" (change)="chooseRelease($event)">
+              @for (name of releases; track name) {
+                <option [value]="name" [selected]="name === release">{{ name }}@if (releaseNote(name); as note) { – {{ note | translate }}}</option>
+              }
+            </select>
+            @if (release && release !== extension.revision?.available) {
+              <div class="ext-note ext-note--info">
+                <h3>{{ 'release.moves' | translate: { release } }}</h3>
+                @if (otherInstalled) {
+                  <p>{{ (otherInstalled === 1 ? 'release.others.one' : 'release.others') | translate: { count: otherInstalled, name: repositoryName } }}</p>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        <section class="ext-card">
+          <h2>{{ 'detail.versions' | translate }}</h2>
+          <dl>
+            @if (extension.installed) {
+              <dt>{{ 'extensionTable.installed' | translate }}</dt>
+              <dd>
+                {{ versions.installed }} @if (!extension.system && !extension.localRepo && extension.revision?.installed) {<code>{{ extension.revision!.installed!.slice(0, 7) }}</code>}
+                @if (details.installedAt) {
+                  <span class="ext-card-more">{{ (details.installedBy ? 'detail.installedBy' : 'detail.installedAt') | translate: { time: (details.installedAt | time), user: details.installedBy ?? '' } }}</span>
+                }
+              </dd>
+            }
+            @if (versions.available) {
+              <dt>{{ 'extensionTable.available' | translate }}</dt>
+              <dd>
+                {{ versions.available }} @if (!extension.system && !extension.localRepo && extension.revision?.available) {<code>{{ extension.revision!.available!.slice(0, 7) }}</code>}
+                @if (extension.localRepo) {
+                  <span class="ext-card-more">{{ 'detail.local' | translate }}</span>
+                } @else if (repository?.lastUpdateStatus === 'SUCCESS' && repository?.lastUpdateTime) {
+                  <span class="ext-card-more">{{ 'detail.fetched' | translate: { time: (repository!.lastUpdateTime | time) } }}</span>
+                }
+              </dd>
+            }
+            <dt>{{ 'detail.startup' | translate }}</dt>
+            <dd>{{ (extension.requiredForStartup ? 'detail.startup.required' : 'detail.startup.optional') | translate }}</dd>
+          </dl>
+          @if (extension.systemLocked) {
+            <p>{{ 'detail.systemLocked' | translate }}</p>
+          }
+        </section>
+
+        <section class="ext-card ext-requires">
+          <h2>{{ 'requires.title' | translate }}</h2>
+          @if (details.requirements.length) {
+            <ul class="ext-rows">
+              @for (requirement of details.requirements; track requirement.kind + requirement.id) {
+                <li>
+                  <span [class]="'ext-status ext-status--' + (requirement.state === 'DONE' ? 'upToDate' : 'warning')">{{ 'requires.state.' + requirement.state | translate }}</span>
+                  <div>
+                    @if (requirement.kind === 'EASY' && requirement.repository) {
+                      <a [href]="href(requirementAddress(requirement))" (click)="go($event, requirementAddress(requirement))">{{ requirement.name || requirement.id }}</a>
+                    } @else {
+                      <span>{{ 'requires.kind.' + requirement.kind | translate: { id: requirement.id } }}</span>
+                    }
+                    <div class="ext-card-more">
+                      @if (requirement.kind === 'EASY' && requirement.state === 'DONE') {
+                        {{ 'requires.installed' | translate: { version: requirement.version ?? '' } }}
+                      } @else if (requirement.state !== 'DONE') {
+                        {{ 'requires.more.' + requirement.state | translate: { name: nameOf(requirement.repository) } }}
+                      }
+                    </div>
+                  </div>
+                  @if (requirement.state === 'NOT_INSTALLED') {
+                    <a class="ext-action" [href]="href(requirementAddress(requirement))" (click)="go($event, requirementAddress(requirement))">{{ 'requires.go' | translate: { name: requirement.name || requirement.id } }}</a>
+                  } @else if (requirement.state === 'UNKNOWN') {
+                    <a class="ext-action" [href]="address.href('repositories')">{{ 'page.repositories' | translate }}</a>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>{{ 'requires.nothing' | translate }}</p>
+          }
+        </section>
+
+        <section class="ext-card ext-required-by">
+          <h2>{{ 'requiredBy.title' | translate }}</h2>
+          @if (details.requiredBy.length) {
+            <ul class="ext-rows">
+              @for (other of details.requiredBy; track other.repository + '/' + other.id) {
+                <li>
+                  <div>
+                    <a [href]="href(requirementAddress(other))" (click)="go($event, requirementAddress(other))">{{ other.name || other.id }}</a>
+                    <div class="ext-card-more">{{ 'requires.installed' | translate: { version: other.version ?? '' } }}</div>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>{{ 'requiredBy.nobody' | translate }}</p>
+          }
+        </section>
+      </div>
+
+      <div>
+        @if (details.lastEvent; as event) {
+          <section class="ext-card ext-nodes">
+            <h2>{{ 'nodes.title' | translate }}</h2>
+            <p class="ext-card-more">{{ (event.startup ? 'nodes.startup' : 'nodes.' + event.type) | translate: { version: event.version ?? '' } }}, {{ event.start | time }}</p>
+            <ul class="ext-rows">
+              @for (node of event.nodes; track node.id) {
+                <li>
+                  <span [class]="'ext-status ext-status--' + (node.left ? 'notInstalled' : nodeStyle[node.status] ?? 'notInstalled')">{{ 'nodes.status.' + (node.left ? 'LEFT' : node.status) | translate }}</span>
+                  <div>{{ node.name }}</div>
+                </li>
+              }
+            </ul>
+            @if (!failure && !warnings.length) {
+              <button type="button" class="ext-action" (click)="openLog()">{{ 'common.openLog' | translate }}</button>
+            }
+          </section>
+        }
+        <section class="ext-card">
+          <h2>{{ 'about.title' | translate }}</h2>
+          <dl>
+            <dt>{{ 'about.repository' | translate }}</dt>
+            <dd><a [href]="address.href('repositories', { repository: shown.repository })">{{ repositoryName }}</a></dd>
+            @if (extension.authors?.length) {
+              <dt>{{ 'about.authors' | translate }}</dt>
+              <dd>{{ extension.authors!.join(', ') }}</dd>
+            }
+            @if (extension.vendor) {
+              <dt>{{ 'about.vendor' | translate }}</dt>
+              <dd>{{ extension.vendor }}</dd>
+            }
+            @if (extension.tags?.length) {
+              <dt>{{ 'about.tags' | translate }}</dt>
+              <dd>{{ extension.tags!.join(', ') }}</dd>
+            }
+            @if (documentation) {
+              <dt>{{ 'about.documentation' | translate }}</dt>
+              <dd><a [href]="documentation" target="_blank" rel="noopener noreferrer">{{ documentation }}</a></dd>
+            }
+            <dt>{{ 'about.id' | translate }}</dt>
+            <dd><code>{{ extension.groupId ? extension.groupId + ':' : '' }}{{ extension.id }}</code></dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </article>
+}

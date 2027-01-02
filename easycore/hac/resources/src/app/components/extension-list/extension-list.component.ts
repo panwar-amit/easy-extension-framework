@@ -129,9 +129,9 @@ export class ExtensionListComponent implements OnChanges, OnDestroy {
 
   take({ extension, nextStep }: Row): void {
     const repoCode = extension.repoCode ?? '';
-    if (nextStep === 'seeFailure' || nextStep === 'seeWarning' || nextStep === 'follow') {
+    if (nextStep === 'follow') {
       this.actions.openEventDetails(extension, repoCode);
-    } else if (nextStep === 'seeRequirements' || extension.system) {
+    } else if (nextStep === 'seeFailure' || nextStep === 'seeWarning' || nextStep === 'seeRequirements' || extension.system) {
       this.openDetails(extension);
     } else {
       // It opens the wizard if the extension has settings

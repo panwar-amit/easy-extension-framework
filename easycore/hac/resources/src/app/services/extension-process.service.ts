@@ -10,7 +10,9 @@
  */
 
 import { EventEmitter, Injectable, inject } from '@angular/core';
+import { Extension } from '../models';
 import { EasyEventService } from './event';
+import { EasyExtensionService } from './extension';
 import { EasyInstallerService, InstallerEventType } from './installer';
 import { ExtensionActionService } from './extension-action.service';
 import { RunningEventsService } from './running-events.service';
@@ -35,9 +37,20 @@ export interface ExtensionAction {
 export class ExtensionProcessService {
   private readonly easyInstallerService = inject(EasyInstallerService);
   private readonly easyEventService = inject(EasyEventService);
+  private readonly extensionService = inject(EasyExtensionService);
   private readonly extensionActions = inject(ExtensionActionService);
   private readonly extensionStore = inject(ExtensionStoreService);
   private readonly running = inject(RunningEventsService);
+
+  /** Reads the extensions of the repository again. If that fails, those that are shown stay */
+  async refresh(repoCode: string): Promise<void> {
+    try {
+      const extensions = await this.extensionService.getExtensionsForRepository(repoCode, getContextPath(), getCSRFHeaders()) as Extension[];
+      this.extensionStore.setExtensions(extensions, repoCode);
+    } catch (error: any) {
+      handleApiError(error, `Extensions ${repoCode}`, 'Failed to retrieve extensions', `refresh:${repoCode}`);
+    }
+  }
 
   /**
    * Sends the action, tells the user the answer and reads the extensions again.

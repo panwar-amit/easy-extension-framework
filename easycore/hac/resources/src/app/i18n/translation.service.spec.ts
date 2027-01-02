@@ -39,16 +39,13 @@ describe('TranslationService', () => {
   });
 
   it('should interpolate parameters', () => {
-    const result = service.translate('extensionRow.installVersion', {
-      version: '2.0.0',
-      revision: '5',
-    });
-    expect(result).toBe('Install version 2.0.0@5');
+    const result = service.translate('failure.step', { step: '5', steps: '10' });
+    expect(result).toBe('step 5 of 10');
   });
 
   it('should keep placeholder when param is missing', () => {
-    const result = service.translate('extensionRow.installVersion', { version: '1.0' });
-    expect(result).toBe('Install version 1.0@{revision}');
+    const result = service.translate('failure.step', { step: '5' });
+    expect(result).toBe('step 5 of {steps}');
   });
 
   it('should register and switch to a new language', () => {

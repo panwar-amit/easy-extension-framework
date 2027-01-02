@@ -38,6 +38,5 @@
         <ui5-button class="ext-check ext-toolbar-end" [disabled]="checking > 0" [tooltip]="'extensions.checkTooltip' | translate" (click)="check.emit()">{{ (checking ? 'extensions.checking' : 'extensions.check') | translate: { number: checking, count: repositories.length } }}</ui5-button>
       }
     </app-extension-list>
-    <app-extension-details [extension]="chosen" [busy]="busy" (action)="performAction(chosen?.repoCode, $event.detail)"></app-extension-details>
   }
 </div>

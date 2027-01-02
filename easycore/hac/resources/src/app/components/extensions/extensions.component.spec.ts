@@ -32,7 +32,7 @@ describe('ExtensionsComponent', () => {
       providers: [
         { provide: EasyInstallerService, useValue: installer },
         { provide: EasyExtensionService, useValue: extensionService },
-        { provide: EasyEventService, useValue: { getNodeStatusForExtension: vi.fn().mockResolvedValue([]) } },
+        { provide: EasyEventService, useValue: {} },
       ],
     });
     store = TestBed.inject(ExtensionStoreService);
@@ -63,20 +63,11 @@ describe('ExtensionsComponent', () => {
     expect(address.current).toEqual({ repository: '', search: '', filter: '', sort: '-name', extension: null });
   });
 
-  it('opens the extension of the named repository', () => {
-    address.change({ extension: { repository: 'samples', id: 'points' } });
-    expect(component.chosen?.repoCode).toBe('samples');
-    address.change({ extension: { repository: 'samples', id: 'mails' } });
-    expect(component.chosen).toBeNull();
-  });
-
-  it('sends an action to the repository of the open extension and reads only that one again', async () => {
-    address.change({ extension: { repository: 'samples', id: 'points' } });
+  it('sends an action to the repository of the extension and reads only that one again', async () => {
     await component.performAction('samples', { extensionId: 'points', eventType: InstallerEventType.INSTALL_EXTENSION });
     expect(installer.installExtension.mock.calls[0].slice(0, 2)).toEqual(['samples', 'points']);
     expect(extensionService.getExtensionsForRepository.mock.calls.map(([code]) => code)).toEqual(['samples']);
     expect(store.extensions.filter(({ id }) => id === 'points').map(({ repoCode, installed }) => [repoCode, !!installed]).sort()).toEqual([['samples', true], ['shop', false]]);
-    expect(component.busy).toBe(false);
   });
 
   it('reads a repository again after a dialog has started an action', async () => {

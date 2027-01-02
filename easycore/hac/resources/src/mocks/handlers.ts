@@ -74,6 +74,13 @@ export const handlers = [
     return HttpResponse.json({ dependents: [], problems: [], nodes: 2, masterNodeGroup: 'backoffice', uninstallScripts: [] });
   }),
 
+  // The page of an extension
+  http.get(`${BASE_URL}/easyhac/extensions/:extensionId/repository/:repoCode/details`, async ({ params }) => {
+    await delay(NETWORK_DELAY);
+    const extension = (params['repoCode'] === 'local' ? localRepoExtensions : remoteRepoExtensions).find(({ id }) => id === params['extensionId']);
+    return extension ? HttpResponse.json({ extension, requirements: [], requiredBy: [], lastEvent: null }) : new HttpResponse(null, { status: 404 });
+  }),
+
   // What is running
   http.get(`${BASE_URL}/easyhac/event/running`, () => HttpResponse.json({ latestEventId: null, events: [] })),
 

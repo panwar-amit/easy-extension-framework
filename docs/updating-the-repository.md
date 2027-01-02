@@ -70,13 +70,13 @@ The refreshed extension models are saved to the database. On success, the event 
 
 ## Updating a Repository from HAC
 
-Navigate to **Easy > Repositories** in the SAP Commerce Cloud Administration Console (HAC). Select the configured repository and click **Update** to retrieve its latest content. The list shows the new versions when the update is done. To update all repositories at once, click **Check for updates** in **Easy > Extensions**.
+Navigate to **Easy > Repositories** in the SAP Commerce Cloud Administration Console (HAC). Select the configured repository and click **Fetch** to retrieve its latest content. The list shows the new versions when that is done. To fetch all repositories at once, click **Check for updates** in **Easy > Extensions**.
 
 <figure markdown="1" style="text-align:center">
 
-![Update repository button](assets/images/update-repository-button.png)
+![Button Fetch of a repository](assets/images/update-repository-button.png)
 
-<figcaption><u>Figure 2 — Update repository button in HAC.</u></figcaption>
+<figcaption><u>Figure 2 — The button Fetch of a repository in HAC.</u></figcaption>
 </figure>
 
 If a repository can't be read at all, the page says so and still shows the extensions of the others.
