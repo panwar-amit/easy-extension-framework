@@ -4,11 +4,20 @@
 
 package com.sap.cx.boosters.easy.core.repository.converter;
 
+import org.junit.jupiter.api.Test;
+import java.util.Map;
+import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Optional;
+import de.hybris.platform.servicelayer.internal.dao.GenericDao;
+import com.sap.cx.boosters.easy.core.event.validation.EasyExtensionPrerequisitesChecker;
+import com.sap.cx.boosters.easy.core.event.dao.EasyEventDao;
+import com.sap.cx.boosters.easy.core.event.service.EasyEventService;
+import com.sap.cx.boosters.easy.core.event.service.EasyLastEvent;
 import com.sap.cx.boosters.easy.core.data.EasyExtension;
 import com.sap.cx.boosters.easy.core.data.EasyRepository;
 import com.sap.cx.boosters.easy.core.enums.EasyEventStatusType;
 import com.sap.cx.boosters.easy.core.enums.EasyEventTypeEnum;
-import com.sap.cx.boosters.easy.core.event.service.EasyEventService;
 import com.sap.cx.boosters.easy.core.model.EasyEventModel;
 import com.sap.cx.boosters.easy.core.model.EasyExtensionModel;
 import com.sap.cx.boosters.easy.core.model.EasyRepositoryModel;
@@ -33,8 +42,12 @@ import java.util.Date;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.MockitoAnnotations.openMocks;
 
 /**
@@ -51,7 +64,19 @@ class EasyRepositoryModelToDomainPopulatorTest {
     private Converter<EasyExtensionModel, EasyExtension> extensionModelToEntityConverter;
 
     @Mock
+    private EasyEventDao easyEventDao;
+
+    @Mock
     private EasyEventService easyEventService;
+
+    @Mock
+    private Populator<EasyLastEvent, EasyExtension> easyLastEventPopulator;
+
+    @Mock
+    private GenericDao<EasyExtensionModel> easyExtensionGenericDao;
+
+    @Mock
+    private EasyExtensionPrerequisitesChecker easyExtensionPrerequisitesChecker;
 
     @Mock
     private EasyRepositoryModel model;
@@ -67,7 +92,8 @@ class EasyRepositoryModelToDomainPopulatorTest {
         populator = new EasyRepositoryModelToDomainPopulator();
         openMocks(this).close();
 
-        doReturn(extension).when(extensionModelToEntityConverter).convert(extensionModel);
+        doReturn(Optional.empty()).when(easyEventDao).findLatestRepositoryEvent(any(), any());
+        doReturn(extension).when(extensionModelToEntityConverter).convert(any());
         doReturn("repocode").when(model).getCode();
         doReturn("Repo").when(model).getName();
         doReturn("testLocation").when(model).getLocation();
@@ -128,7 +154,7 @@ class EasyRepositoryModelToDomainPopulatorTest {
         doReturn("update").when(event).getCode();
         doReturn(status).when(event).getStatus();
         doReturn(start).when(event).getStart();
-        doReturn(event).when(easyEventService).getLatestUpdateEvent(model);
+        doReturn(Optional.of(event)).when(easyEventDao).findLatestRepositoryEvent(model, EasyEventTypeEnum.UPDATE_REPOSITORY);
         final EasyRepository updated = EasyRepository.instance();
         populator.populate(model, updated);
 
@@ -151,7 +177,7 @@ class EasyRepositoryModelToDomainPopulatorTest {
         doReturn("event").when(event).getCode();
         doReturn(type).when(event).getType();
         doReturn(status).when(event).getStatus();
-        doReturn(event).when(easyEventService).getLatestEventForRepository(model);
+        doReturn(Optional.of(event)).when(easyEventDao).findLatestRepositoryEvent(model, null);
         doReturn(allowed).when(model).getBulkOperationsEnabled();
 
         final EasyRepository repository = EasyRepository.instance();
@@ -159,5 +185,30 @@ class EasyRepositoryModelToDomainPopulatorTest {
 
         assertEquals(expectedAllowed, repository.isBulkOperationsEnabled());
         assertEquals(expectedEvent, repository.getRunningEventId());
+    }
+
+    /** The last events are searched once, and requirements are only of interest before the installation. */
+    @Test
+    void populateExtensions() {
+        final EasyExtensionModel installedModel = mock(EasyExtensionModel.class);
+        doReturn(true).when(installedModel).getInstalled();
+        final EasyExtension installed = new EasyExtension();
+        final EasyExtension missing = new EasyExtension();
+        doReturn(installed).when(extensionModelToEntityConverter).convert(installedModel);
+        doReturn(missing).when(extensionModelToEntityConverter).convert(extensionModel);
+        doReturn(new LinkedHashSet<>(List.of(installedModel, extensionModel))).when(model).getExtensions();
+        final EasyLastEvent lastEvent = new EasyLastEvent(mock(EasyEventModel.class), EasyEventStatusType.SUCCESS);
+        doReturn(Map.of(installedModel, lastEvent)).when(easyEventService).getLastExtensionEvents(model);
+        final List<EasyExtensionModel> allInstalled = List.of(installedModel);
+        doReturn(allInstalled).when(easyExtensionGenericDao).find(Map.of(EasyExtensionModel.INSTALLED, true));
+        doReturn(List.of("No Commerce extension")).when(easyExtensionPrerequisitesChecker).findSystemProblems(any());
+        doReturn(List.of("No Easy extension")).when(easyExtensionPrerequisitesChecker).findMissingExtensions(any(), eq(allInstalled));
+
+        populator.populate(model, EasyRepository.instance());
+
+        verify(easyLastEventPopulator).populate(lastEvent, installed);
+        verifyNoMoreInteractions(easyLastEventPopulator);
+        assertNull(installed.getMissingRequirements());
+        assertEquals(List.of("No Commerce extension", "No Easy extension"), missing.getMissingRequirements());
     }
 }

@@ -155,34 +155,6 @@ describe('Extension Scenarios', () => {
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // isRunning
-  // ---------------------------------------------------------------------------
-  describe('isRunning', () => {
-    it('returns true for RUNNING at 0%', () => {
-      expect(display.isRunning(mockExtensions.eventRunning0())).toBe(true);
-    });
-
-    it('returns true for RUNNING at 45%', () => {
-      expect(display.isRunning(mockExtensions.eventRunning45())).toBe(true);
-    });
-
-    it('returns true for RUNNING at 100%', () => {
-      expect(display.isRunning(mockExtensions.eventRunning100())).toBe(true);
-    });
-
-    it('returns false for SUCCESS', () => {
-      expect(display.isRunning(mockExtensions.eventSuccess())).toBe(false);
-    });
-
-    it('returns false for FAILED', () => {
-      expect(display.isRunning(mockExtensions.eventFailed())).toBe(false);
-    });
-
-    it('returns false when no status', () => {
-      expect(display.isRunning(mockExtensions.localNotInstalled())).toBe(false);
-    });
-  });
 
   // ---------------------------------------------------------------------------
   // installTooltip
@@ -284,9 +256,6 @@ describe('Extension Scenarios', () => {
       expect(() => display.eventButtonDesign(mockExtensions.sparse())).not.toThrow();
     });
 
-    it('isRunning returns false', () => {
-      expect(display.isRunning(mockExtensions.sparse())).toBe(false);
-    });
   });
 
   // ---------------------------------------------------------------------------

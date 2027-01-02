@@ -45,15 +45,23 @@
       <a [href]="address.href('extensions')">{{ 'page.allExtensions' | translate }}</a>
     </div>
   }
+  @for (repo of unreadable; track repo.code) {
+    <div class="easy-outdated easy-unreadable" role="alert">
+      <span>{{ 'repo.unreadable' | translate: { name: repo.name || repo.code } }} {{ 'repo.unreadableText' | translate }}</span>
+    </div>
+  }
+  <app-running-events [events]="shownEvents" [repositories]="repoList" [extensions]="extensions"></app-running-events>
   @if (page === 'extensions') {
-    <app-extensions [repositories]="repoList"></app-extensions>
+    <app-extensions [repositories]="repoList" [busyRepositories]="busyRepositories" [checking]="checking" (check)="checkForUpdates()"></app-extensions>
   } @else {
     <ui5-tabcontainer id="repo-tabs-container" (tab-select)="openTab($event)">
       @for (repo of repoList; track repo.code) {
         <ui5-tab [text]="repo.name || repo.code" [selected]="repo.code === openRepository">
           <app-repository
             [repoCode]="repo.code"
-            [search]="repo.code === openRepository ? state.search : ''"
+            [state]="repo.code === openRepository ? state : noState"
+            [busyRepositories]="busyRepositories"
+            [repoUnreadable]="repo.unreadable ?? false"
             [repoName]="repo.name || repo.code"
             [repoValidated]="repo.validated"
             [repoReadOnly]="repo.readOnly ?? false"

@@ -95,6 +95,7 @@ function defaultAnswer(path: string, shop: Shop): unknown {
   if (list) return shop.repositories.find(({ code }) => code === list[1])?.extensions ?? [];
   if (path.endsWith('/releases')) return ['v3', 'v2', 'v1'];
   if (path.endsWith('/plan')) return plan();
+  if (path.endsWith('/event/running')) return { latestEventId: null, events: [] };
   if (path.endsWith('/installer/process')) return { success: true, eventId: 'event-1', message: 'Event for easy extension submitted.' };
   return [];
 }

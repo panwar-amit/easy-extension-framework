@@ -46,8 +46,40 @@
     <bean id="easyExtensionModelToEntityPopulator"
           class="com.sap.cx.boosters.easy.core.extension.converter.EasyExtensionModelToDomainPopulator">
         <property name="easyEventService" ref="easyEventService"/>
+        <property name="easyLastEventPopulator" ref="easyLastEventPopulator"/>
         <property name="easyConfigurationSchemaService" ref="easyConfigurationSchemaService"/>
         <property name="configurationService" ref="configurationService"/>
+    </bean>
+
+    <bean id="easyLastEventPopulator" class="com.sap.cx.boosters.easy.core.extension.converter.EasyLastEventPopulator">
+        <property name="easyEventService" ref="easyEventService"/>
+    </bean>
+
+    <bean id="existingItemsSearch" class="com.sap.cx.boosters.easy.core.helper.ExistingItemsSearch">
+        <property name="flexibleSearchService" ref="flexibleSearchService"/>
+        <property name="modelService" ref="modelService"/>
+    </bean>
+
+    <alias name="defaultEasyEventDao" alias="easyEventDao"/>
+    <bean id="defaultEasyEventDao" class="com.sap.cx.boosters.easy.core.event.dao.impl.DefaultEasyEventDao">
+        <property name="flexibleSearchService" ref="flexibleSearchService"/>
+        <property name="existingItemsSearch" ref="existingItemsSearch"/>
+    </bean>
+
+    <!-- For lists: the last events are added with one search for all extensions -->
+    <bean id="easyExtensionInListPopulator"
+          class="com.sap.cx.boosters.easy.core.extension.converter.EasyExtensionModelToDomainPopulator">
+        <property name="easyConfigurationSchemaService" ref="easyConfigurationSchemaService"/>
+        <property name="configurationService" ref="configurationService"/>
+    </bean>
+    <alias name="defaultEasyExtensionInListConverter" alias="easyExtensionInListConverter"/>
+    <bean id="defaultEasyExtensionInListConverter" parent="abstractPopulatingConverter">
+        <property name="targetClass" value="com.sap.cx.boosters.easy.core.data.EasyExtension"/>
+        <property name="populators">
+            <list>
+                <ref bean="easyExtensionInListPopulator"/>
+            </list>
+        </property>
     </bean>
 
     <bean id="easyExtensionDomainToModelPopulator"
@@ -81,8 +113,12 @@
 
     <bean name="easyRepositoryModelToDomainPopulator"
           class="com.sap.cx.boosters.easy.core.repository.populator.EasyRepositoryModelToDomainPopulator">
-        <property name="easyExtensionModelToDomainConverter" ref="extensionModelToEntityConverter"/>
+        <property name="easyExtensionModelToDomainConverter" ref="easyExtensionInListConverter"/>
+        <property name="easyEventDao" ref="easyEventDao"/>
         <property name="easyEventService" ref="easyEventService"/>
+        <property name="easyLastEventPopulator" ref="easyLastEventPopulator"/>
+        <property name="easyExtensionGenericDao" ref="easyExtensionGenericDao"/>
+        <property name="easyExtensionPrerequisitesChecker" ref="easyExtensionPrerequisitesValidator"/>
     </bean>
 
     <bean name="easyGitRepositoryModelToDomainPopulator"
@@ -173,6 +209,7 @@
           class="com.sap.cx.boosters.easy.core.repository.service.impl.DefaultEasyRepositoryService">
         <property name="easyHelper" ref="easyHelper"/>
         <property name="repositoryGenericDao" ref="repositoryGenericDao"/>
+        <property name="existingItemsSearch" ref="existingItemsSearch"/>
         <property name="modelService" ref="modelService"/>
         <property name="repositoryProviders" ref="repositoryProviders"/>
         <property name="repositoryModelToDomainConverter" ref="repositoryModelToDomainConverter"/>
@@ -655,6 +692,9 @@
         <property name="modelService" ref="modelService"/>
         <property name="easyEventConfigurer" ref="easyEventConfigurer"/>
         <property name="easyEventGenericDao" ref="easyEventGenericDao"/>
+        <property name="easyEventDao" ref="easyEventDao"/>
+        <property name="easyEventStatusAttributeHandler" ref="easyEventStatusAttributeHandler"/>
+        <property name="easyLocalEventStatusAttributeHandler" ref="easyLocalEventStatusAttributeHandler"/>
         <property name="easyExtensionService" ref="easyExtensionService"/>
         <property name="clusterService" ref="clusterService"/>
         <property name="easyConfigurationSchemaService" ref="easyConfigurationSchemaService"/>

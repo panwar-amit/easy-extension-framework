@@ -66,6 +66,9 @@ class EasyExtensionModelToDomainPopulatorUnitTest {
     void setUp() {
         final EasyExtensionModelToDomainPopulator populator = new EasyExtensionModelToDomainPopulator();
         populator.setEasyEventService(easyEventService);
+        final EasyLastEventPopulator lastEventPopulator = new EasyLastEventPopulator();
+        lastEventPopulator.setEasyEventService(easyEventService);
+        populator.setEasyLastEventPopulator(lastEventPopulator);
         populator.setEasyConfigurationSchemaService(easyConfigurationSchemaService);
         final ConfigurationService configurationService = mock(ConfigurationService.class);
         doReturn(new BaseConfiguration()).when(configurationService).getConfiguration();
@@ -148,7 +151,7 @@ class EasyExtensionModelToDomainPopulatorUnitTest {
                     "lastEventStatus must reflect the latest event status");
             assertEquals(100, extension.getProgressPercentage(),
                     "progressPercentage must equal getCompletionProgress() result");
-            verify(easyEventService, times(1)).getCompletionProgress(latestEvent);
+            verify(easyEventService, atLeastOnce()).getCompletionProgress(latestEvent);
         } else {
             verify(easyEventService, never()).getCompletionProgress(any());
         }
@@ -238,6 +241,30 @@ class EasyExtensionModelToDomainPopulatorUnitTest {
         easyExtensionModelToDomainPopulator.populate(model, extension);
 
         assertEquals(expected, extension.isInstallationNeeded());
+    }
+
+    @DisplayName("Only other content is an update, not another commit")
+    @ParameterizedTest(name = "installed {0}, orphaned {1}, content {2} and {3}, commit {4} and 2: update {5}")
+    @CsvSource({
+            "true, false, a, a, 1, false",
+            "true, false, a, b, 1, true",
+            "true, false, a, b, 2, true",
+            // Without the content, only the commits can be compared
+            "true, false, , b, 1, true",
+            "true, false, , b, 2, false",
+            "true, true, a, b, 1, false",
+            "false, false, , b, , false",
+            "false, false, a, b, 1, false"})
+    void updateAvailable(final boolean installed, final boolean orphaned, final String installedHash, final String availableHash, final String installedRevision, final boolean expected) {
+        lenient().doReturn(versions(installedHash, availableHash)).when(model).getHash();
+        lenient().doReturn(versions(installedRevision, "2")).when(model).getRevision();
+        lenient().doReturn(installed).when(model).getInstalled();
+        lenient().doReturn(orphaned).when(model).getOrphaned();
+        final EasyExtension extension = new EasyExtension();
+
+        easyExtensionModelToDomainPopulator.populate(model, extension);
+
+        assertEquals(expected, extension.isUpdateAvailable());
     }
 
     @DisplayName("An extension of a system repository shows the release that it was installed from")

@@ -87,24 +87,11 @@ Nothing starts before you click the button with the name of the extension. If th
 
 The button is only there for users who may change something. See [Users of the Easy tab](building-blocks/easy-core/easy-installer/index.md#users-of-the-easy-tab).
 
-### List View
-
-Click the **Uninstall** button on the installed extension's row. Review the confirmation dialog before proceeding, because the uninstall ImpEx scripts may change persistent data.
+Click the name of the extension to open its details, then click **Uninstall**. Review the confirmation dialog before proceeding, because the uninstall ImpEx scripts may change persistent data.
 
 <figure markdown="1" style="text-align:center">
 
-![Uninstall button in list view](assets/images/uninstall-button-list-view.png)
+![Details of an extension with the button Uninstall](assets/images/extension-details.png)
 
-<figcaption><u>Figure 2 — Uninstall button in list view.</u></figcaption>
-</figure>
-
-### Grid View
-
-Click the installed extension card to open its detail panel, then click the **Uninstall** button inside the panel. Confirm the operation in the dialog to start the uninstallation task chain.
-
-<figure markdown="1" style="text-align:center">
-
-![Uninstall button in grid view](assets/images/uninstall-button-grid-view.png)
-
-<figcaption><u>Figure 3 — Uninstall button in grid view.</u></figcaption>
+<figcaption><u>Figure 2 — The button Uninstall in the details of an extension.</u></figcaption>
 </figure>

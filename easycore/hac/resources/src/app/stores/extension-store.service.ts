@@ -10,7 +10,7 @@
  */
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, map, distinctUntilChanged } from 'rxjs';
-import { Extension } from '../models/extension.model';
+import { Extension, RunningEvent } from '../models/extension.model';
 import { createLogger } from '../utils';
 
 const logger = createLogger('ExtensionStore');
@@ -58,14 +58,16 @@ export class ExtensionStoreService {
     this._extensions.next(merged.sort(byName));
   }
 
-  /**
-   * Update a single extension. Another repository can have one with the same id.
-   */
-  updateExtension(id: string, updates: Partial<Extension>): void {
-    const updated = this._extensions.getValue().map((ext) =>
-      ext.id === id && (!updates.repoCode || ext.repoCode === updates.repoCode) ? { ...ext, ...updates } : ext
-    );
-    this._extensions.next(updated);
+  /** Shows the progress of the running events */
+  showRunning(events: RunningEvent[]): void {
+    const running = new Map(events.filter(({ extension }) => extension).map((event) => [`${event.repository}/${event.extension}`, event]));
+    if (!running.size) return;
+    this._extensions.next(this._extensions.getValue().map((ext) => {
+      const event = running.get(`${ext.repoCode}/${ext.id}`);
+      return event
+        ? { ...ext, lastEventStatus: 'RUNNING', lastEventId: event.eventId, lastEventType: event.type, lastEventStartup: event.startup, progressPercentage: `${event.progress}` }
+        : ext;
+    }));
   }
 
   /** Reset the store to empty */

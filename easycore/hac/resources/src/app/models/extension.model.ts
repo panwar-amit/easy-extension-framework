@@ -19,11 +19,19 @@ export interface Extension {
   revision?: { available?: string; installed?: string };
   lastEventStatus?: EventStatus;
   lastEventId?: string;
+  lastEventType?: string;
+  /** The last event has loaded the extension while a node was starting */
+  lastEventStartup?: boolean;
   progressPercentage?: string;
   thumbnail?: string;
   installed?: boolean;
   /** Not installed, or another version or commit is available */
   installationNeeded?: boolean;
+  /** Installed, and its content in the repository is another one */
+  updateAvailable?: boolean;
+  /** Why it can't be installed yet */
+  missingRequirements?: string[] | null;
+  /** No longer in the repository */
   orphaned?: boolean;
   localRepo?: boolean;
   system?: boolean;
@@ -37,6 +45,28 @@ export interface Extension {
   tags?: string[];
   authors?: string[];
   [key: string]: unknown;
+}
+
+/** An event that is running in the cluster */
+export interface RunningEvent {
+  eventId: string;
+  type: string;
+  repository: string;
+  /** Nothing for an event of the repository */
+  extension?: string | null;
+  /** A node is starting and loads the extension */
+  startup?: boolean;
+  user?: string | null;
+  secondsSinceStart: number;
+  progress: number;
+  nodes: number;
+  nodesDone: number;
+}
+
+export interface RunningEvents {
+  /** The event that was started last, running or not */
+  latestEventId?: string | null;
+  events?: RunningEvent[];
 }
 
 /** What a reload or an uninstallation of one extension would do */

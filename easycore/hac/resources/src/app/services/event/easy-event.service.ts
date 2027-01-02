@@ -34,6 +34,11 @@ export class EasyEventService extends BaseService {
     return this.easyHacApiService.get(url, headers);
   }
 
+  /** What is running in the cluster, whoever has started it */
+  getRunningEvents(context: string, headers: Headers) {
+    return this.easyHacApiService.get(`${context}/easyhac/event/running`, headers);
+  }
+
   /**
    * Get the details of an event
    * @param eventId - The event id

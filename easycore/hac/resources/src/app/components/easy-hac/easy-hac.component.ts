@@ -38,5 +38,6 @@ export class EasyHacComponent {
   /** The page that the server has named. A name that is not known shows the repositories */
   @Input() set page(name: string) {
     this.current = PAGES.find((page) => page.name === name) ?? PAGES[1];
+    this.address.page = this.current.name;
   }
 }

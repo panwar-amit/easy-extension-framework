@@ -25,7 +25,6 @@ describe('ExtensionsComponent', () => {
 
   beforeEach(() => {
     window.history.replaceState(null, '', '/easyhac/extensions/');
-    localStorage.clear();
     installer = { installExtension: vi.fn().mockResolvedValue({ eventId: 'event-1' }) };
     extensionService = { getExtensionsForRepository: vi.fn().mockResolvedValue([createMockExtension({ id: 'points', name: 'Points', installed: true })]) };
     TestBed.configureTestingModule({
@@ -58,8 +57,10 @@ describe('ExtensionsComponent', () => {
   it('follows the repository and the search of the address', () => {
     address.change({ repository: 'shop' });
     expect(shown().sort()).toEqual(['shop/mails', 'shop/points']);
-    address.change({ repository: '', search: 'mails' });
-    expect(shown()).toEqual(['shop/mails']);
+    address.change({ repository: '', search: 'mails', filter: 'updates', sort: '-name' });
+    expect(component.state).toEqual({ search: 'mails', filter: 'updates', sort: '-name' });
+    component.showAll();
+    expect(address.current).toEqual({ repository: '', search: '', filter: '', sort: '-name', extension: null });
   });
 
   it('opens the extension of the named repository', () => {
@@ -71,7 +72,7 @@ describe('ExtensionsComponent', () => {
 
   it('sends an action to the repository of the open extension and reads only that one again', async () => {
     address.change({ extension: { repository: 'samples', id: 'points' } });
-    await component.performAction(new CustomEvent('action', { detail: { extensionId: 'points', eventType: InstallerEventType.INSTALL_EXTENSION } }));
+    await component.performAction('samples', { extensionId: 'points', eventType: InstallerEventType.INSTALL_EXTENSION });
     expect(installer.installExtension.mock.calls[0].slice(0, 2)).toEqual(['samples', 'points']);
     expect(extensionService.getExtensionsForRepository.mock.calls.map(([code]) => code)).toEqual(['samples']);
     expect(store.extensions.filter(({ id }) => id === 'points').map(({ repoCode, installed }) => [repoCode, !!installed]).sort()).toEqual([['samples', true], ['shop', false]]);
@@ -83,8 +84,9 @@ describe('ExtensionsComponent', () => {
     await vi.waitFor(() => expect(extensionService.getExtensionsForRepository.mock.calls[0]?.[0]).toBe('shop'));
   });
 
-  it('keeps the chosen view in the browser', () => {
-    component.show('table');
-    expect(TestBed.createComponent(ExtensionsComponent).componentInstance.viewMode).toBe('table');
+  it('starts an action only once for two clicks', async () => {
+    const action = { extensionId: 'points', eventType: InstallerEventType.INSTALL_EXTENSION };
+    await Promise.all([component.performAction('shop', action), component.performAction('shop', action)]);
+    expect(installer.installExtension).toHaveBeenCalledTimes(1);
   });
 });

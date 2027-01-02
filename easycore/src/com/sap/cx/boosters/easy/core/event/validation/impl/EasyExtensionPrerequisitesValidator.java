@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.validation.ValidationException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -96,7 +97,17 @@ public class EasyExtensionPrerequisitesValidator extends EasyRepositoryCheckoutS
     @Override
     public List<String> findMissingExtensions(final EasyExtensionModel extension) {
         return EasyDependencies.getRequired(extension).stream().sorted().filter(required -> CollectionUtils.isEmpty(this.easyExtensionGenericDao.find(this.getParameters(required))))
-                .map(required -> "Required Easy extension '" + required + "' is not installed. Please install it first.").toList();
+                .map(EasyExtensionPrerequisitesValidator::toProblem).toList();
+    }
+
+    @Override
+    public List<String> findMissingExtensions(final EasyExtensionModel extension, final Collection<EasyExtensionModel> installed) {
+        return EasyDependencies.getRequired(extension).stream().sorted().filter(required -> installed.stream().noneMatch(other -> EasyDependencies.matches(other, required)))
+                .map(EasyExtensionPrerequisitesValidator::toProblem).toList();
+    }
+
+    private static String toProblem(final String required) {
+        return "Required Easy extension '" + required + "' is not installed. Please install it first.";
     }
 
     protected Map<String, Object> getParameters(final String requiredExtension) {

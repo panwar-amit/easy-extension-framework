@@ -63,8 +63,4 @@ export class ExtensionDisplayService {
   eventButtonDesign(extension: Extension): string {
     return DESIGN_BY_STATUS[extension.lastEventStatus as keyof typeof DESIGN_BY_STATUS] ?? 'Default';
   }
-
-  isRunning(extension: Extension): boolean {
-    return extension.lastEventStatus === 'RUNNING';
-  }
 }

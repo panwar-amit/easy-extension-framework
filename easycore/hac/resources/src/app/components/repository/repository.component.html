@@ -9,7 +9,6 @@
   ~ license agreement you entered into with SAP.
   -->
 
-@let extensions = (filteredExtensions$ | async) ?? [];
 <div class="repo-ext-container" [attr.aria-busy]="loading">
   @if (repoLastUpdateStatus === 'FAILED') {
     <div class="easy-outdated repo-ext-update-failed">
@@ -24,29 +23,6 @@
     </div>
   }
   <div class="repo-ext-toolbar">
-    <ui5-input
-      class="repo-ext-search"
-      [placeholder]="'extension.searchPlaceholder' | translate"
-      [accessibleName]="'extension.searchPlaceholder' | translate"
-      [value]="filterText"
-      (change)="filterValueChanged($event)"
-    ></ui5-input>
-
-    <ui5-button
-      icon="list"
-      icon-only=""
-      [design]="viewMode === 'table' ? 'Emphasized' : 'Default'"
-      [tooltip]="'extension.tableView' | translate"
-      (click)="show('table')"
-    ></ui5-button>
-    <ui5-button
-      icon="grid"
-      icon-only=""
-      [design]="viewMode === 'grid' ? 'Emphasized' : 'Default'"
-      [tooltip]="'extension.gridView' | translate"
-      (click)="show('grid')"
-    ></ui5-button>
-
     @if (!repoReadOnly) {
       <ui5-busy-indicator [active]="repoUpdateBusy" size="Small">
         <ui5-button
@@ -98,10 +74,9 @@
 
   @if (!extensions.length) {
     <div class="easy-state">
-      @if (extensionsKnown) {
-        <h3 role="status">{{ 'state.noMatch' | translate: { text: filterText } }}</h3>
-        <p>{{ 'state.noMatchText' | translate }}</p>
-        <ui5-button class="easy-state-clear" (click)="setFilter('')">{{ 'state.clearSearch' | translate }}</ui5-button>
+      @if (repoUnreadable) {
+        <h3 role="status">{{ 'repo.unreadable' | translate: { name: repoName } }}</h3>
+        <p>{{ 'repo.unreadableText' | translate }}</p>
       } @else if (loading || repoLastUpdateStatus === 'RUNNING') {
         <div role="status">
           <ui5-busy-indicator active size="M" [text]="'state.loading' | translate" text-placement="Bottom"></ui5-busy-indicator>
@@ -123,17 +98,16 @@
         }
       }
     </div>
-  } @else if (viewMode === 'table') {
+  } @else {
     <app-extension-list
       [extensions]="extensions"
-      [repoCode]="repoCode"
+      [state]="state"
+      [busyRepositories]="busyRepositories"
+      (changed)="changeList($event)"
+      (showAll)="changeList({ search: '', filter: '' })"
+      (action)="performAction($event)"
     ></app-extension-list>
-  } @else {
-    <app-extension-grid
-      [extensions]="extensions"
-      [repoCode]="repoCode"
-    ></app-extension-grid>
   }
 
-  <app-extension-details [extension]="chosen" [busy]="busy || operationRunning" (action)="performAction($event)"></app-extension-details>
+  <app-extension-details [extension]="chosen" [busy]="busy || operationRunning" (action)="performAction($event.detail)"></app-extension-details>
 </div>

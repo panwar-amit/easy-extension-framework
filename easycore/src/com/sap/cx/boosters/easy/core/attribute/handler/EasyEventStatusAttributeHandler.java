@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
@@ -32,24 +33,38 @@ public class EasyEventStatusAttributeHandler implements DynamicAttributeHandler<
 
     @Override
     public EasyEventStatusType get(final EasyEventModel model) {
-        final EasyEventStatusType status = this.getStatus(model);
+        return this.getStatus(model, model.getLocalEvents(), EasyLocalEventModel::getStatus);
+    }
+
+    /**
+     * The same for a caller that has already searched the local events, for example for a list of events.
+     *
+     * @param model       the event
+     * @param localEvents its local events
+     * @param localStatus gives the status of a local event
+     * @return the status of the event
+     */
+    public EasyEventStatusType getStatus(final EasyEventModel model, final Collection<EasyLocalEventModel> localEvents,
+                                         final Function<EasyLocalEventModel, EasyEventStatusType> localStatus) {
+        final EasyEventStatusType status = this.calculateStatus(model, localEvents, localStatus);
         return status == EasyEventStatusType.RUNNING && this.isAbandoned(model) ? EasyEventStatusType.FAILED : status;
     }
 
-    private EasyEventStatusType getStatus(final EasyEventModel model) {
-        final Collection<EasyLocalEventModel> localEvents = model.getLocalEvents();
+    private EasyEventStatusType calculateStatus(final EasyEventModel model, final Collection<EasyLocalEventModel> localEvents,
+                                                final Function<EasyLocalEventModel, EasyEventStatusType> localStatus) {
         if (CollectionUtils.isEmpty(localEvents)) {
             return EasyEventStatusType.RUNNING;
         }
 
-        if (localEvents.stream().anyMatch(localEvent -> localEvent.getStatus() == EasyEventStatusType.RUNNING)) {
+        final List<EasyEventStatusType> statuses = localEvents.stream().map(localStatus).toList();
+        if (statuses.contains(EasyEventStatusType.RUNNING)) {
             return EasyEventStatusType.RUNNING;
         }
-        if (localEvents.stream().anyMatch(localEvent -> localEvent.getStatus() == EasyEventStatusType.FAILED)) {
+        if (statuses.contains(EasyEventStatusType.FAILED)) {
             return EasyEventStatusType.FAILED;
         }
 
-        if (localEvents.stream().anyMatch(localEvent -> localEvent.getStatus() == EasyEventStatusType.WARNING)) {
+        if (statuses.contains(EasyEventStatusType.WARNING)) {
             return EasyEventStatusType.WARNING;
         }
 
@@ -59,7 +74,7 @@ public class EasyEventStatusAttributeHandler implements DynamicAttributeHandler<
 
         // More local events than expected are fine: soon after a start, a node may not know all other nodes yet
         if (!BooleanUtils.isTrue(model.getStartup()) && null != model.getClusterSizeOnEventCreation() && localEvents.size() < model.getClusterSizeOnEventCreation()) {
-            return this.isNodeMissing(model) ? EasyEventStatusType.WARNING : EasyEventStatusType.RUNNING;
+            return this.isNodeMissing(model, localEvents) ? EasyEventStatusType.WARNING : EasyEventStatusType.RUNNING;
         }
         return EasyEventStatusType.SUCCESS;
     }
@@ -83,11 +98,11 @@ public class EasyEventStatusAttributeHandler implements DynamicAttributeHandler<
     /**
      * A running update, or an action for all extensions, locks the whole repository, so it can't wait forever for a node that has stopped.
      */
-    private boolean isNodeMissing(final EasyEventModel event) {
+    private boolean isNodeMissing(final EasyEventModel event, final Collection<EasyLocalEventModel> localEvents) {
         if (event.getType() != EasyEventTypeEnum.UPDATE_REPOSITORY && null == event.getRepositoryEvent()) {
             return false;
         }
-        final Instant lastEnd = event.getLocalEvents().stream().map(EasyLocalEventModel::getEnd).filter(Objects::nonNull)
+        final Instant lastEnd = localEvents.stream().map(EasyLocalEventModel::getEnd).filter(Objects::nonNull)
                 .max(Date::compareTo).orElse(event.getStart()).toInstant();
         return lastEnd.plusSeconds(nodeStartTimeoutSeconds).isBefore(Instant.now());
     }

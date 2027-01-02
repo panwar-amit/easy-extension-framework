@@ -23,6 +23,8 @@ export interface Repository {
   bulkOperationsEnabled?: boolean;
   /** The event that currently processes all extensions */
   runningEventId?: string;
+  /** Its extensions could not be read. Those of the others are still shown */
+  unreadable?: boolean;
   /** The user may look, but not change anything */
   readOnly?: boolean;
   /** The last update from the source, nothing if there was none */

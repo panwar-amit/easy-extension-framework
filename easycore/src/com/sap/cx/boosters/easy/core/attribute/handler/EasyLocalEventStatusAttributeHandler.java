@@ -24,13 +24,20 @@ public class EasyLocalEventStatusAttributeHandler implements DynamicAttributeHan
     public EasyEventStatusType get(final EasyLocalEventModel event) {
         if (event.getGlobalEvent().getType() == EasyEventTypeEnum.UPDATE_REPOSITORY) {
             return this.getEventStatusForRepositoryEvent(event);
-        } else {
-            final EasyEventStatusType status = this.getEventStatusForExtensionEvent(event);
-            if (status == EasyEventStatusType.RUNNING && null != event.getLogs()) {
-                return this.getEventStatusForRepositoryEvent(event);
-            }
-            return status;
         }
+        return this.getStatus(event, CollectionUtils.emptyIfNull(event.getTasks()).stream().map(EasyExtensionTaskModel::getStatus).toList());
+    }
+
+    /**
+     * The same for a caller that has already searched the tasks of an event of an extension.
+     *
+     * @param event        the local event
+     * @param taskStatuses the statuses of its tasks, each at least once
+     * @return the status of the local event
+     */
+    public EasyEventStatusType getStatus(final EasyLocalEventModel event, final Collection<EasyEventStatusType> taskStatuses) {
+        final EasyEventStatusType status = taskStatuses.isEmpty() ? EasyEventStatusType.RUNNING : getConsolidatedStatus(taskStatuses);
+        return status == EasyEventStatusType.RUNNING && null != event.getLogs() ? this.getEventStatusForRepositoryEvent(event) : status;
     }
 
 
@@ -54,7 +61,7 @@ public class EasyLocalEventStatusAttributeHandler implements DynamicAttributeHan
         return EasyEventStatusType.RUNNING;
     }
 
-    private EasyEventStatusType getConsolidatedStatus(final List<EasyEventStatusType> statuses) {
+    private EasyEventStatusType getConsolidatedStatus(final Collection<EasyEventStatusType> statuses) {
         if (statuses.stream().anyMatch(status -> status == EasyEventStatusType.RUNNING)) {
             return EasyEventStatusType.RUNNING;
         }
@@ -69,15 +76,6 @@ public class EasyLocalEventStatusAttributeHandler implements DynamicAttributeHan
             return EasyEventStatusType.SUCCESS;
         }
         return EasyEventStatusType.RUNNING;
-    }
-
-    private EasyEventStatusType getEventStatusForExtensionEvent(final EasyLocalEventModel event) {
-        final Collection<EasyExtensionTaskModel> tasks = event.getTasks();
-        if (CollectionUtils.isNotEmpty(tasks)) {
-            return getConsolidatedStatus(tasks.stream().map(EasyExtensionTaskModel::getStatus).toList());
-        } else {
-            return EasyEventStatusType.RUNNING;
-        }
     }
 
     @Override

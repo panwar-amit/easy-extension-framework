@@ -44,6 +44,15 @@
   color: var(--sapTextColor);
 }
 
+.ext-detail-requirements {
+  margin: 0;
+
+  li {
+    list-style: disc;
+    margin-left: 1.25rem;
+  }
+}
+
 .ext-detail-tags {
   display: flex;
   flex-wrap: wrap;

@@ -9,28 +9,25 @@
  * license agreement you entered into with SAP.
  */
 
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnDestroy, OnInit, ViewEncapsulation, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnDestroy, OnInit, Output, ViewEncapsulation, inject } from '@angular/core';
 import { Subscription, combineLatest } from 'rxjs';
 import { AppEvent } from '../../constants';
 import { TranslatePipe } from '../../i18n';
 import { Extension, Repository } from '../../models';
-import { EasyExtensionService, ExtensionProcessService, PageAddressService, RunningEventPollerService } from '../../services';
+import { AccessService, EasyExtensionService, ExtensionAction, ExtensionProcessService, ListState, PageAddressService, RunningEventsService } from '../../services';
 import { ExtensionStoreService } from '../../stores';
-import { ViewMode, getCSRFHeaders, getContextPath, handleApiError, keepViewMode, matchesSearch, readViewMode } from '../../utils';
+import { getCSRFHeaders, getContextPath, handleApiError } from '../../utils';
 import { ExtensionDetailsComponent } from '../extension-details/extension-details.component';
-import { ExtensionGridComponent } from '../extension-grid/extension-grid.component';
 import { ExtensionListComponent } from '../extension-list/extension-list.component';
 
 /** The extensions of all repositories, or of the one that the address names */
 @Component({
   selector: 'app-extensions',
   standalone: true,
-  imports: [ExtensionListComponent, ExtensionGridComponent, ExtensionDetailsComponent, TranslatePipe],
+  imports: [ExtensionListComponent, ExtensionDetailsComponent, TranslatePipe],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './extensions.component.html',
-  // The same toolbar as above the extensions of one repository
-  styleUrl: '../repository/repository.component.scss',
 })
 export class ExtensionsComponent implements OnInit, OnDestroy {
   repositories: Repository[] = [];
@@ -41,32 +38,38 @@ export class ExtensionsComponent implements OnInit, OnDestroy {
     this.repositories = repositories;
     this.repositoryNames = repositories.length > 1 ? Object.fromEntries(repositories.map(({ code, name }) => [code, name || code])) : {};
   }
+  /** The repositories in which an action is running */
+  @Input() busyRepositories: ReadonlySet<string> = new Set();
+  /** The number of the repository that is being fetched, while all are checked for updates */
+  @Input() checking = 0;
 
+  @Output() readonly check = new EventEmitter<void>();
+
+  protected readonly access = inject(AccessService);
   protected readonly address = inject(PageAddressService);
   private readonly extensionStore = inject(ExtensionStoreService);
   private readonly extensionService = inject(EasyExtensionService);
   private readonly process = inject(ExtensionProcessService);
-  private readonly poller = inject(RunningEventPollerService);
+  private readonly running = inject(RunningEventsService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly subscriptions = new Subscription();
   private readonly refreshHandler = this.handleRefreshExtension.bind(this);
 
   repository = '';
-  search = '';
-  /** Those that match the repository and the search */
+  state: ListState = { search: '', filter: '', sort: '' };
+  /** Those of the chosen repository */
   extensions: Extension[] = [];
   chosen: Extension | null = null;
   hasExtensions = false;
   busy = false;
-  viewMode = readViewMode();
 
   ngOnInit(): void {
     this.subscriptions.add(
-      combineLatest([this.extensionStore.extensions$, this.address.state$]).subscribe(([all, { repository, search, extension }]) => {
+      combineLatest([this.extensionStore.extensions$, this.address.state$]).subscribe(([all, { repository, extension, search, filter, sort }]) => {
         this.repository = repository;
-        this.search = search;
+        this.state = { search, filter, sort };
         this.hasExtensions = all.length > 0;
-        this.extensions = all.filter((ext) => (!repository || ext.repoCode === repository) && matchesSearch(ext, search));
+        this.extensions = repository ? all.filter((ext) => ext.repoCode === repository) : all;
         this.chosen = all.find(({ id, repoCode }) => id === extension?.id && repoCode === extension.repository) ?? null;
         this.cdr.markForCheck();
       })
@@ -89,24 +92,23 @@ export class ExtensionsComponent implements OnInit, OnDestroy {
     this.address.change({ repository: (event.target as HTMLSelectElement).value });
   }
 
-  searchFor(event: Event): void {
-    this.address.change({ search: (event.target as HTMLInputElement).value });
+  showAll(): void {
+    this.address.change({ search: '', filter: '', repository: '' });
   }
 
-  show(mode: ViewMode): void {
-    this.viewMode = mode;
-    keepViewMode(mode);
-  }
-
-  async performAction(event: CustomEvent): Promise<void> {
-    const repoCode = this.chosen?.repoCode;
-    if (!repoCode) return;
+  async performAction(repoCode: string | undefined, action: ExtensionAction): Promise<void> {
+    if (!repoCode || this.busyNow) return;
+    this.busyNow = true;
     this.busy = true;
     this.cdr.detectChanges();
-    await this.process.perform(repoCode, event.detail, () => this.refresh(repoCode));
+    await this.process.perform(repoCode, action, () => this.refresh(repoCode));
+    this.busyNow = false;
     this.busy = this.extensionStore.isAnyEventRunning;
     this.cdr.detectChanges();
   }
+
+  /** A second click must not start the action again */
+  private busyNow = false;
 
   private async refresh(repoCode: string): Promise<void> {
     try {
@@ -122,8 +124,7 @@ export class ExtensionsComponent implements OnInit, OnDestroy {
   private async handleRefreshExtension(event: Event): Promise<void> {
     const repoCode = (event as CustomEvent).detail?.repoCode;
     if (!repoCode) return;
-    // An older answer of the poller must not take the place of this one
-    this.poller.stopPolling();
     await this.refresh(repoCode);
+    this.running.askAgain();
   }
 }

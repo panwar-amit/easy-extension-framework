@@ -21,7 +21,7 @@ import {
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { Extension } from '../../models';
-import { AccessService, EasyEventService, ExtensionActionService, ExtensionDisplayService, RunningEventPollerService, ScreenService } from '../../services';
+import { AccessService, EasyEventService, ExtensionActionService, ExtensionDisplayService, ScreenService } from '../../services';
 import { ExtensionStoreService } from '../../stores';
 import { TranslationService } from '../../i18n/translation.service';
 import { DESIGN_BY_STATUS } from '../../ui';
@@ -48,13 +48,11 @@ export abstract class AbstractExtensionDetailComponent implements OnChanges, OnD
   protected readonly display = inject(ExtensionDisplayService);
   protected readonly actions = inject(ExtensionActionService);
   protected readonly extensionStore = inject(ExtensionStoreService);
-  protected readonly poller = inject(RunningEventPollerService);
   protected readonly translationService = inject(TranslationService);
   protected readonly cdr = inject(ChangeDetectorRef);
   protected readonly easyEventService = inject(EasyEventService);
 
   private storeSub: Subscription | undefined;
-  private pollerSub: Subscription | undefined;
 
   get isRunning(): boolean { return this.liveExtension?.lastEventStatus === 'RUNNING'; }
   get progressStyle(): string { return this.display.progressStyle(this.liveExtension); }
@@ -70,13 +68,9 @@ export abstract class AbstractExtensionDetailComponent implements OnChanges, OnD
     if (changes['open']) {
       if (this.open) {
         this.liveExtension = { ...this.extension };
-        this.subscribeToPoller();
         this.subscribeToStore();
         this.onOpen();
         this.loadNodeStatus();
-        if (this.isRunning) {
-          this.poller.startPolling(this.liveExtension.id, this.repoCode);
-        }
       } else {
         this.unsubscribe();
         this.nodeStatusEntries = [];
@@ -148,18 +142,6 @@ export abstract class AbstractExtensionDetailComponent implements OnChanges, OnD
       const updated = exts.find(e => e.id === this.extension.id && e.repoCode === this.repoCode);
       if (updated) {
         this.liveExtension = { ...updated };
-        if (updated.lastEventStatus === 'RUNNING') {
-          this.poller.startPolling(updated.id, this.repoCode);
-        }
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  private subscribeToPoller(): void {
-    this.pollerSub = this.poller.extension$.subscribe(ext => {
-      if (ext.id === this.extension.id && ext.repoCode === this.repoCode) {
-        this.liveExtension = { ...ext };
         this.cdr.markForCheck();
       }
     });
@@ -168,7 +150,5 @@ export abstract class AbstractExtensionDetailComponent implements OnChanges, OnD
   private unsubscribe(): void {
     this.storeSub?.unsubscribe();
     this.storeSub = undefined;
-    this.pollerSub?.unsubscribe();
-    this.pollerSub = undefined;
   }
 }

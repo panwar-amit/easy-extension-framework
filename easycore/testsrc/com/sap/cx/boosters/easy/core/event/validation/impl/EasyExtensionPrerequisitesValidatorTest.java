@@ -40,6 +40,15 @@ class EasyExtensionPrerequisitesValidatorTest {
         assertEquals(List.of(), validator.findDependentProblems(notes));
     }
 
+    @Test
+    void missingExtensionsAreFoundWithoutASearch() {
+        final EasyExtensionModel top = extension("top", "base", "shop:notes", "shop:gone", "other:base");
+
+        assertEquals(List.of("Required Easy extension 'other:base' is not installed. Please install it first.",
+                "Required Easy extension 'shop:gone' is not installed. Please install it first."),
+                validator.findMissingExtensions(top, List.of(extension("base"), extension("notes"))));
+    }
+
     private static EasyExtensionModel extension(final String id, final String... requires) {
         final EasyExtensionModel extension = mock(EasyExtensionModel.class);
         when(extension.getId()).thenReturn(id);

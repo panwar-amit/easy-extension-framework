@@ -131,6 +131,9 @@
         <property name="lastUpdateTime" type="java.util.Date">
             <description>The time at which the last update from the source was started.</description>
         </property>
+        <property name="unreadable" type="boolean">
+            <description>Indicates that the extensions of the repository could not be read. The log has the reason.</description>
+        </property>
     </bean>
 
     <bean class="com.sap.cx.boosters.easy.core.data.EasyExtension"
@@ -268,6 +271,60 @@
         <property name="installationNeeded" type="boolean" equals="true">
             <description>Indicates if the extension is not installed, or if another version or commit of it is available.</description>
             <annotations>@JsonProperty(value="installationNeeded")</annotations>
+        </property>
+        <property name="updateAvailable" type="boolean">
+            <description>Indicates if the extension is installed and its content in the repository is another one.</description>
+        </property>
+        <property name="missingRequirements" type="java.util.List&lt;String>">
+            <description>Sentences that say why the extension can't be installed yet. Only known in the list of a repository.</description>
+        </property>
+        <property name="lastEventId" type="String">
+            <description>Identifier of the last event.</description>
+        </property>
+        <property name="lastEventType" type="String">
+            <description>The action of the last event.</description>
+        </property>
+        <property name="lastEventTime" type="java.util.Date">
+            <description>The time at which the last event was started.</description>
+        </property>
+        <property name="lastEventStartup" type="boolean">
+            <description>Indicates that the last event loaded the extension while a node was starting.</description>
+        </property>
+    </bean>
+
+    <bean class="com.sap.cx.boosters.easy.core.event.data.EasyRunningEvents">
+        <description>What is running in the cluster. The console asks for it often, so it is small.</description>
+        <property name="latestEventId" type="String">
+            <description>The event that was started last. Another one tells that something has happened since.</description>
+        </property>
+        <property name="events" type="java.util.List&lt;com.sap.cx.boosters.easy.core.event.data.EasyRunningEvent>">
+            <description>The running events, the oldest first.</description>
+        </property>
+    </bean>
+
+    <bean class="com.sap.cx.boosters.easy.core.event.data.EasyRunningEvent">
+        <description>An event that is running.</description>
+        <property name="eventId" type="String"/>
+        <property name="type" type="String"/>
+        <property name="repository" type="String"/>
+        <property name="extension" type="String">
+            <description>The id of the extension, or nothing for an event of the repository.</description>
+        </property>
+        <property name="startup" type="boolean">
+            <description>Indicates that a node is starting and loads the extension.</description>
+        </property>
+        <property name="user" type="String"/>
+        <property name="secondsSinceStart" type="long">
+            <description>Seconds, because the clock of the browser can be wrong.</description>
+        </property>
+        <property name="progress" type="int">
+            <description>The progress in percent.</description>
+        </property>
+        <property name="nodes" type="int">
+            <description>The number of nodes that process the event.</description>
+        </property>
+        <property name="nodesDone" type="int">
+            <description>The number of nodes that have ended it.</description>
         </property>
     </bean>
 

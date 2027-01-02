@@ -11,10 +11,10 @@
 
 import type { Extension } from '../models';
 
-/** If the text is in the name, the description, a tag or an author. A text of less than four letters finds everything. */
+/** If the text is in the name, the description, a tag, an author or the id */
 export function matchesSearch(extension: Extension, search: string): boolean {
-  const text = search.toLowerCase();
-  if (text.length <= 3) return true;
-  return [extension.name, extension.description, ...(extension.tags ?? []), ...(extension.authors ?? [])]
+  const text = search.trim().toLowerCase();
+  if (!text) return true;
+  return [extension.name, extension.description, extension.id, ...(extension.tags ?? []), ...(extension.authors ?? [])]
     .some((value) => value?.toLowerCase().includes(text));
 }

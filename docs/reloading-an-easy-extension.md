@@ -114,44 +114,13 @@ You can manually trigger a reload at any time from the SAP Commerce Cloud Admini
 
 If other installed extensions require it, HAC names them and asks before it reloads all of them. Otherwise the reload starts at once.
 
-### List View
-
-Click the **Reload** button directly on the extension row.
+Click the name of the extension to open its details, then click **Reload**.
 
 <figure markdown="1" style="text-align:center">
 
-![Reload button in list view](assets/images/reload-button-list-view.png)
+![Details of an extension with the button Reload](assets/images/extension-details.png)
 
-<figcaption><u>Figure 2 — Reload button in list view.</u></figcaption>
+<figcaption><u>Figure 2 — The button Reload in the details of an extension.</u></figcaption>
 </figure>
 
-### Grid View
-
-Click on the extension card to open the extension detail panel, then click the **Reload** button inside the panel.
-
-<figure markdown="1" style="text-align:center">
-
-![Reload button in grid view](assets/images/reload-button-grid-view.png)
-
-<figcaption><u>Figure 3 — Reload button in grid view.</u></figcaption>
-</figure>
-
-The HAC submits a reload extension event to the installer endpoint. To view the event logs after triggering a reload:
-
-- **List view** — click the last action button on the extension row to view the logs.
-
-<figure markdown="1" style="text-align:center">
-
-![View event logs button in list view](assets/images/view-easy-event-logs-button-list-view.png)
-
-<figcaption><u>Figure 4 — View event logs button in list view.</u></figcaption>
-</figure>
-
-- **Grid view** — click on the extension card to open the extension detail panel, then click the **View Event Logs** button.
-
-<figure markdown="1" style="text-align:center">
-
-![View event logs button in grid view](assets/images/view-easy-event-logs-button-grid-view.png)
-
-<figcaption><u>Figure 5 — View event logs button in grid view.</u></figcaption>
-</figure>
+The HAC submits a reload extension event to the installer endpoint. The list shows the progress. To see the event logs, click **Follow** while it runs, or **View Event Logs** in the details afterwards.

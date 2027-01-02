@@ -46,4 +46,18 @@ public final class EasyRepositoryOperations {
                 || !Objects.equals(revision.get(ExtensionVersionType.INSTALLED), revision.get(ExtensionVersionType.AVAILABLE));
     }
 
+    /**
+     * A new commit of the repository is no update of an extension whose files are the same.
+     */
+    public static boolean isUpdateAvailable(final EasyExtensionModel extension) {
+        if (BooleanUtils.isTrue(extension.getOrphaned()) || !BooleanUtils.isTrue(extension.getInstalled())) {
+            return false;
+        }
+        final Map<ExtensionVersionType, String> hash = MapUtils.emptyIfNull(extension.getHash());
+        final String installed = hash.get(ExtensionVersionType.INSTALLED);
+        final String available = hash.get(ExtensionVersionType.AVAILABLE);
+        // Without both, only the commits can be compared
+        return null == installed || null == available ? isInstallationNeeded(extension) : !installed.equals(available);
+    }
+
 }

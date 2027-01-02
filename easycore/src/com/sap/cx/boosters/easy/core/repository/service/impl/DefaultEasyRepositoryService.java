@@ -15,17 +15,19 @@ import com.sap.cx.boosters.easy.core.event.logger.EasyLogger;
 import com.sap.cx.boosters.easy.core.exception.EasyCoreException;
 import com.sap.cx.boosters.easy.core.exception.EasySystemException;
 import com.sap.cx.boosters.easy.core.helper.EasyHelper;
+import com.sap.cx.boosters.easy.core.helper.ExistingItemsSearch;
 import com.sap.cx.boosters.easy.core.installer.EasyInstallerWizardService;
 import com.sap.cx.boosters.easy.core.model.EasyExtensionModel;
 import com.sap.cx.boosters.easy.core.model.EasyLocalEventModel;
 import com.sap.cx.boosters.easy.core.model.EasyRepositoryModel;
 import com.sap.cx.boosters.easy.core.repository.provider.EasyRepositoryProvider;
 import com.sap.cx.boosters.easy.core.repository.service.EasyRepositoryService;
-import de.hybris.platform.converters.Converters;
+import de.hybris.platform.jalo.JaloObjectNoLongerValidException;
 import de.hybris.platform.servicelayer.dto.converter.Converter;
 import de.hybris.platform.servicelayer.exceptions.UnknownIdentifierException;
 import de.hybris.platform.servicelayer.internal.dao.GenericDao;
 import de.hybris.platform.servicelayer.model.ModelService;
+import de.hybris.platform.servicelayer.search.FlexibleSearchQuery;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.Strings;
@@ -33,6 +35,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,7 +59,11 @@ public class DefaultEasyRepositoryService implements EasyRepositoryService {
     /**
      * The instance of {@link GenericDao} for {@link EasyRepositoryModel}
      */
+    private static final String VALIDATED_REPOSITORIES = "SELECT {pk} FROM {EasyRepository} WHERE {validated} = ?validated";
+
     private GenericDao<EasyRepositoryModel> repositoryGenericDao;
+
+    private ExistingItemsSearch existingItemsSearch;
 
     /**
      * The repository providers mapping for each supported easy repository type
@@ -226,10 +233,59 @@ public class DefaultEasyRepositoryService implements EasyRepositoryService {
     public List<EasyRepository> getRepositories() {
         LOG.debug("Retrieving all valid repositories...");
 
-        final List<EasyRepositoryModel> repositories = repositoryGenericDao.find(Map.of(EasyRepositoryModel.VALIDATED,
-                true));
+        final List<EasyRepositoryModel> repositories = existingItemsSearch.search(new FlexibleSearchQuery(VALIDATED_REPOSITORIES, Map.of("validated", true)));
         LOG.debug("Retrieving '{}' valid repositories...", repositories.size());
-        return Converters.convertAll(repositories, repositoryModelToDomainConverter);
+        return repositories.stream().map(repository -> this.toListEntry(repository, true)).flatMap(Optional::stream).toList();
+    }
+
+    /**
+     * @return the repository, marked as unreadable if it can't be read, or nothing if it was removed in the meantime
+     */
+    private Optional<EasyRepository> toListEntry(final EasyRepositoryModel repository, final boolean retry) {
+        try {
+            return Optional.ofNullable(repositoryModelToDomainConverter.convert(repository));
+        } catch (final RuntimeException exception) {
+            if (!this.refresh(repository)) {
+                return Optional.empty();
+            }
+            if (retry) {
+                // An update of the repository can remove its extensions while they are read
+                return this.toListEntry(repository, false);
+            }
+            return this.toUnreadableEntry(repository, exception);
+        }
+    }
+
+    /**
+     * The other repositories can still be used, so this one is shown without its extensions.
+     */
+    private Optional<EasyRepository> toUnreadableEntry(final EasyRepositoryModel repository, final RuntimeException cause) {
+        try {
+            final EasyRepository unreadable = EasyRepository.instance().withCode(repository.getCode()).withName(repository.getName()).withValidated(true).withExtensions(new ArrayList<>());
+            unreadable.setUnreadable(true);
+            LOG.error("Repository '{}' could not be read", unreadable.getCode(), cause);
+            return Optional.of(unreadable);
+        } catch (final JaloObjectNoLongerValidException exception) {
+            LOG.warn("Repository '{}' is left out of the list, because it was removed while it was read", repository.getPk());
+            return Optional.empty();
+        }
+    }
+
+    public void setExistingItemsSearch(final ExistingItemsSearch existingItemsSearch) {
+        this.existingItemsSearch = existingItemsSearch;
+    }
+
+    /**
+     * @return false if it was removed
+     */
+    private boolean refresh(final EasyRepositoryModel repository) {
+        try {
+            modelService.refresh(repository);
+            return true;
+        } catch (final RuntimeException exception) {
+            LOG.warn("Repository '{}' is left out of the list, because it can't be loaded any more: {}", repository.getPk(), exception.getMessage());
+            return false;
+        }
     }
 
     @Override

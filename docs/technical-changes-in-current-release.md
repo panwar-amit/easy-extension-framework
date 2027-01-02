@@ -73,12 +73,17 @@ Before an uninstallation, before a reload that also reloads other extensions, an
 The page says whether it is loading, whether the extensions could not be loaded, whether a repository was never fetched and whether its last update has failed. Before, it showed an empty list in all these cases. An error stays until you close it or until the action works. If the connection is lost, the page says so and tries again with longer pauses.
 
 ### Pages of the Easy HAC
-The Easy tab has two pages: **Extensions** (`/easyhac/extensions/`) with the extensions of all repositories, and **Repositories** (`/easyhac/repositories/`). The address has the chosen repository, the search and the open extension, so you can send a link to an extension, reload the page and go back. The help on the right is now a link to the guides. Below 800 pixels the lists and dialogs fit the screen without scrolling sideways. Dates and numbers follow the language of the browser. Texts can be added for other languages, English is the only one so far.
+The Easy tab has two pages: **Extensions** (`/easyhac/extensions/`) with the extensions of all repositories, and **Repositories** (`/easyhac/repositories/`). The address has the chosen repository, the search, the filter, the order and the open extension, so you can send a link to an extension, reload the page and go back. The help on the right is now a link to the guides. Below 800 pixels the lists and dialogs fit the screen without scrolling sideways. Dates and numbers follow the language of the browser. Texts can be added for other languages, English is the only one so far.
 
 The pages need the same groups as before. A user without them sees a page that names the groups. Before, it was a JSON text.
 
-### Grid View for Easy Extensions
-The Easy HAC extensions list supports a grid view in addition to the list view.
+### List of Extensions
+The Easy HAC shows the extensions in one table with the status in words, the installed and the available version and a button for the next step. Extensions that need attention come first. The search works while you type, and there are filters with numbers and sorting. **Check for updates** fetches all repositories. What runs is shown above the list, also if another user has started it. See [Installing an Extension from HAC](installing-an-easy-extension.md#installing-an-extension-from-hac). The cards of the earlier grid view are gone.
+
+- *Update available* now compares the content of the extension. Before, each new commit in the repository was shown as an update.
+- `GET /easyhac/event/running` is new. It answers with the running events and the id of the newest one.
+- The list is read with one request, and the number of database searches does not grow with the number of extensions and events.
+- A repository that can't be read no longer hides the others.
 
 ### Icon Image for Easy Extensions
 Easy Extensions support an icon image, displayed in the Backoffice extensions list. The icon is configured via the `thumbnail` field in `easy.json` and accepts:
@@ -99,7 +104,7 @@ The API Key Status widget provides a compact, context-aware UI for managing Easy
 - The Client ID label sits above the input field following SAP Commerce editor-area conventions, with a clickable tooltip icon.
 
 ### Installed Version Display for System Repository Extensions
-Extensions sourced from a system repository now show the currently installed release tag in the Easy HAC UI — in the extension card, row, grid, list, and detail views.
+Extensions sourced from a system repository now show the currently installed release tag in the Easy HAC UI — in the list and in the details of the extension.
 
 The repository can already have a newer release than its installed extensions, for example after a system update, or after another extension was upgraded. Each extension therefore keeps the release that it was installed from. The detail view shows it, and offers the upgrade to the selected release.
 

@@ -12,7 +12,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
 import { RepositoriesComponent } from './repositories.component';
-import { RepositoryService, EasyInstallerService } from '../../services';
+import { EasyEventService, RepositoryService, EasyInstallerService } from '../../services';
+import { clearMessages, messages$ } from '../../utils/notification.util';
 import { ExtensionStoreService } from '../../stores';
 
 describe('RepositoriesComponent', () => {
@@ -164,6 +165,123 @@ describe('RepositoriesComponent', () => {
       mockInstallerService.updateRepository.mockRejectedValue(new Error('Update failed'));
       await component.updateRepository({ code: 'r1', name: 'Repo 1', validated: true } as any);
       expect(mockRepoService.getRepositories).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('with the extensions', () => {
+    const list = (...extensions: any[]) => [
+      { code: 'r1', name: 'Repo 1', validated: true, extensions },
+      { code: 'r2', name: 'Repo 2', validated: true, extensions: [] },
+    ];
+    const extension = (id: string, more = {}) => ({ id, name: `Name of ${id}`, installed: true, version: { installed: '1.0', available: '1.0' }, ...more });
+    const events = { getEvent: vi.fn(), getRunningEvents: vi.fn(), getNodeStatusForExtension: vi.fn().mockResolvedValue([]) };
+    let shown: string[] = [];
+
+    beforeEach(() => {
+      TestBed.resetTestingModule();
+      window.history.replaceState(null, '', '/easyhac/extensions/');
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      clearMessages();
+      messages$.subscribe((messages) => (shown = messages.map(({ kind, lines }) => `${kind}: ${lines.join(' | ')}`)));
+      events.getEvent.mockReset().mockResolvedValue({ status: 'SUCCESS' });
+      events.getRunningEvents.mockReset().mockResolvedValue({ latestEventId: 'e1', events: [] });
+      TestBed.configureTestingModule({
+        imports: [RepositoriesComponent],
+        providers: [
+          { provide: RepositoryService, useValue: mockRepoService },
+          { provide: EasyInstallerService, useValue: mockInstallerService },
+          { provide: EasyEventService, useValue: events },
+        ],
+      });
+      fixture = TestBed.createComponent(RepositoriesComponent);
+      component = fixture.componentInstance;
+      fixture.componentRef.setInput('page', 'extensions');
+    });
+    afterEach(() => {
+      fixture.destroy();
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    });
+
+    const open = async () => {
+      fixture.detectChanges();
+      await vi.waitFor(() => expect(component.loading).toBe(false));
+      fixture.detectChanges();
+    };
+
+    it('fetches all repositories one after the other and names what is new', async () => {
+      mockRepoService.getRepositories.mockResolvedValue(list(extension('points'), extension('old', { updateAvailable: true })));
+      await open();
+      let parallel = 0;
+      mockInstallerService.updateRepository.mockImplementation(async () => {
+        expect(++parallel).toBe(1);
+        await Promise.resolve();
+        parallel--;
+        return { success: true, eventId: 'event-1' };
+      });
+      mockRepoService.getRepositories.mockResolvedValue(list(
+        extension('points', { updateAvailable: true, version: { installed: '1.0', available: '1.1' } }), extension('old', { updateAvailable: true }), extension('gift', { installed: false })));
+      await component.checkForUpdates();
+      expect(mockInstallerService.updateRepository.mock.calls.map(([code]) => code)).toEqual(['r1', 'r2']);
+      expect(shown).toEqual(['success: Updates: Name of points. New extensions: Name of gift.']);
+      expect(component.checking).toBe(0);
+    });
+
+    it('says that nothing is new, and goes on after a repository that fails', async () => {
+      mockRepoService.getRepositories.mockResolvedValue(list(extension('points')));
+      await open();
+      mockInstallerService.updateRepository.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 500, message: 'No access' })).mockResolvedValue({ success: true, eventId: 'event-2' });
+      await component.checkForUpdates();
+      expect(shown[0]).toBe('success: Nothing new.');
+      expect(shown[1]).toMatch(/^error: Repo 1: /);
+
+      clearMessages();
+      events.getEvent.mockResolvedValue({ status: 'FAILED' });
+      mockInstallerService.updateRepository.mockResolvedValue({ success: true, eventId: 'event-3' });
+      await component.checkForUpdates();
+      expect(shown).toEqual(['error: Repo 1: the update failed. EventId: event-3 | Repo 2: the update failed. EventId: event-3']);
+    });
+
+    it('reads the list again when somebody else has started something, and shows it', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      mockRepoService.getRepositories.mockResolvedValue(list(extension('points')));
+      await open();
+      expect(mockRepoService.getRepositories).toHaveBeenCalledTimes(1);
+      events.getRunningEvents.mockResolvedValue({
+        latestEventId: 'e2',
+        events: [{ eventId: 'e2', type: 'REINSTALL_EXTENSION', repository: 'r1', extension: 'points', user: 'admin', secondsSinceStart: 2, progress: 10, nodes: 2, nodesDone: 0 }],
+      });
+      await vi.advanceTimersByTimeAsync(30_000);
+      fixture.detectChanges();
+      expect(mockRepoService.getRepositories).toHaveBeenCalledTimes(2);
+      expect(fixture.nativeElement.querySelector('.easy-running')?.textContent).toContain('Name of points is being reloaded');
+      expect(component.busyRepositories).toEqual(new Set(['r1']));
+    });
+
+    it('opens the earlier tab again when "back" comes right after the choice of a tab', async () => {
+      window.history.replaceState(null, '', '/easyhac/repositories/?repository=r2');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      mockRepoService.getRepositories.mockResolvedValue(list(extension('points')));
+      fixture.componentRef.setInput('page', 'repositories');
+      await open();
+      const tabs = [...fixture.nativeElement.querySelectorAll('ui5-tab')] as any[];
+      expect(tabs.map(({ selected }) => selected)).toEqual([false, true]);
+
+      component.openTab(new CustomEvent('tab-select', { detail: { tabIndex: 0 } }));
+      // As the control does it after the event
+      tabs.forEach((tab, index) => (tab.selected = index === 0));
+      window.history.replaceState(null, '', '/easyhac/repositories/?repository=r2');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      fixture.detectChanges();
+      expect(tabs.map(({ selected }) => selected)).toEqual([false, true]);
+    });
+
+    it('shows the other repositories if one can not be read', async () => {
+      const [first, second] = list(extension('points'));
+      mockRepoService.getRepositories.mockResolvedValue([first, { ...second, unreadable: true }]);
+      await open();
+      expect(fixture.nativeElement.querySelector('.easy-unreadable')?.textContent).toContain('Repo 2 could not be read. The other repositories are shown.');
+      expect(fixture.nativeElement.querySelectorAll('.ext-row')).toHaveLength(1);
     });
   });
 });

@@ -1,0 +1,22 @@
+.easy-running {
+  align-items: start;
+  background: var(--sapInformationBackground);
+  border: 1px solid var(--sapInformationBorderColor);
+  border-inline-start-width: 0.375rem;
+  border-radius: 0.5rem;
+  color: var(--sapTextColor);
+  display: flex;
+  flex-wrap: wrap;
+  font-family: var(--sapFontFamily);
+  font-size: var(--sapFontSize);
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+}
+
+.easy-running-text {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 0.375rem;
+  min-width: 0;
+}

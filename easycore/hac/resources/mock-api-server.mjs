@@ -222,6 +222,11 @@ async function handleRequest(req, res) {
     return json(res, 200, successEvent);
   }
 
+  // What is running
+  if (method === 'GET' && path === '/test-context/easyhac/event/running') {
+    return json(res, 200, { latestEventId: null, events: [] });
+  }
+
   // Event of an action for all extensions of a repository, or of one of its extensions
   const eventIdMatch = path.match(/^\/test-context\/easyhac\/event\/([^/]+)$/);
   if (method === 'GET' && eventIdMatch) {

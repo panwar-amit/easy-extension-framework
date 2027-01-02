@@ -103,12 +103,3 @@
     margin-left: 1.25rem;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ext-card,
-  [class^='ext-tile'],
-  [class^='ext-row'],
-  [class*=' ext-row'] {
-    transition: none !important;
-  }
-}
