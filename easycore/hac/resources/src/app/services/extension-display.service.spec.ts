@@ -146,10 +146,4 @@ describe('ExtensionDisplayService', () => {
     it('returns Negative for FAILED', () => { expect(service.eventButtonDesign(createMockExtension({ lastEventStatus: 'FAILED' }))).toBe('Negative'); });
     it('returns Default for undefined', () => { expect(service.eventButtonDesign(createMockExtension({ lastEventStatus: undefined }))).toBe('Default'); });
   });
-
-  describe('isRunning', () => {
-    it('returns true for RUNNING', () => { expect(service.isRunning(createMockExtension({ lastEventStatus: 'RUNNING' }))).toBe(true); });
-    it('returns false for SUCCESS', () => { expect(service.isRunning(createMockExtension({ lastEventStatus: 'SUCCESS' }))).toBe(false); });
-    it('returns false for undefined', () => { expect(service.isRunning(createMockExtension({ lastEventStatus: undefined }))).toBe(false); });
-  });
 });

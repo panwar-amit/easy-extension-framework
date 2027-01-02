@@ -1,0 +1,28 @@
+<!--
+  ~ [y] hybris Platform
+  ~
+  ~ Copyright (c) 2027 SAP SE or an SAP affiliate company. All rights reserved.
+  ~
+  ~ This software is the confidential and proprietary information of SAP
+  ~ ("Confidential Information"). You shall not disclose such Confidential
+  ~ Information and shall use it only in accordance with the terms of the
+  ~ license agreement you entered into with SAP.
+  -->
+
+@for (banner of banners; track banner.eventId) {
+  <div class="easy-running">
+    <div class="easy-running-text">
+      <!-- Only the title is read out, the rest changes every few seconds -->
+      <strong role="status">{{ banner.titleKey | translate: { name: banner.name, version: banner.version } }}</strong>
+      <div>
+        {{ (banner.user ? 'running.startedBy' : 'running.started') | translate: { user: banner.user, ago: banner.ago } }}
+        @if (banner.nodes > 1) {
+          {{ 'running.nodes' | translate: { done: banner.nodesDone, nodes: banner.nodes } }}
+        }
+        {{ 'running.wait' | translate: { name: banner.repository } }}
+      </div>
+      <ui5-progress-indicator [value]="banner.progress" [accessibleName]="banner.titleKey | translate: { name: banner.name, version: banner.version }"></ui5-progress-indicator>
+    </div>
+    <ui5-button class="easy-running-follow" (click)="follow(banner.eventId)">{{ 'step.follow' | translate }}</ui5-button>
+  </div>
+}

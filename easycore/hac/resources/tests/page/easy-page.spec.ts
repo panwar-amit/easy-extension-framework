@@ -172,9 +172,8 @@ test.describe('states', () => {
     await openPage(page, [repository([installed('points')])]);
     await expect(page.getByText('Name of points').first()).toBeVisible();
     await page.locator('ui5-input input').first().fill('zzzz');
-    await page.keyboard.press('Enter');
     await expect(page.getByText('No extension matches "zzzz"')).toBeVisible();
-    await button(page, 'Clear the search').click();
+    await button(page, 'Show all extensions').click();
     await expect(page.getByText('Name of points').first()).toBeVisible();
   });
 

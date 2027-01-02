@@ -22,8 +22,8 @@ describe('PageAddressService', () => {
   afterEach(() => TestBed.resetTestingModule());
 
   it('reads what the address shows', () => {
-    expect(service.current).toEqual({ repository: 'shop', search: '', extension: null });
-    expect(readAddress('?search=a%26b&extension=team%2Fshop%2Fpoints')).toEqual({ repository: '', search: 'a&b', extension: { repository: 'team/shop', id: 'points' } });
+    expect(service.current).toEqual({ repository: 'shop', search: '', filter: '', sort: '', extension: null });
+    expect(readAddress('?search=a%26b&extension=team%2Fshop%2Fpoints')).toEqual({ repository: '', search: 'a&b', filter: '', sort: '', extension: { repository: 'team/shop', id: 'points' } });
   });
 
   it.each(['?extension=points', '?extension=%2Fpoints', '?extension=shop%2F', '?extension', '?%', ''])('opens no extension for %s', (query) => {
@@ -37,6 +37,15 @@ describe('PageAddressService', () => {
     expect(window.location.pathname).toBe('/easyhac/extensions/');
     service.change({ search: 'ä & ?' });
     expect(window.history.length).toBe(steps + 1);
+  });
+
+  it('makes one step for "back" from a whole search, and one for each filter', () => {
+    const steps = window.history.length;
+    for (const search of ['t', 'ta', 'tax']) service.change({ search });
+    expect(window.history.length).toBe(steps + 1);
+    service.change({ filter: 'updates', sort: '-name' });
+    expect(window.history.length).toBe(steps + 2);
+    expect(readAddress(window.location.search)).toEqual({ repository: 'shop', search: 'tax', filter: 'updates', sort: '-name', extension: null });
   });
 
   it('follows the browser', () => {

@@ -124,24 +124,40 @@ To install all extensions of a repository at once, see [Actions for All Extensio
 
 The management of extension deployments is done from the SAP Commerce Cloud Administration Console (HAC) under **Easy > Extensions**, which lists the extensions of all repositories. To send somebody a link to an extension, open it and copy the address of the page. Before installing an extension you must first update the repository to fetch the latest revision.
 
-### List View
-
-Click the **Install** button on the extension row. If the extension defines a configuration schema, clicking Install opens the install wizard where you can supply the required configuration before confirming. See [Easy Installation Wizard](building-blocks/easy-core/easy-installer/easy-installation-wizard.md#required-and-stored-values).
+The list shows the status of each extension in words, and a button for the next step. Those that need attention are at the top.
 
 <figure markdown="1" style="text-align:center">
 
-![Install button in list view](assets/images/install-button-list-view.png)
+![List of the extensions with their status and next step](assets/images/extensions-list.png)
 
-<figcaption><u>Figure 2 — Install button in list view.</u></figcaption>
+<figcaption><u>Figure 2 — The extensions of the shop with their status and next step.</u></figcaption>
 </figure>
 
-### Grid View
+| Status | Meaning | Next step |
+|---|---|---|
+| Last action failed | The last action ended with an error | **See what failed** opens the event log |
+| Installing, 45 % | An action is running on a node of the cluster | **Follow** opens the event log |
+| Update available | The repository has another content than the installed one | **Upgrade** |
+| Installed, with warnings | The last action ended with a warning | **See the warning** opens the event log |
+| No longer in the repository | It is installed, but the repository does not have it any more | |
+| Not installed | | **Install**, or **See requirements** if something has to be installed first |
+| Up to date | | |
 
-Click on the extension card to open the extension detail panel, then click the **Install** button inside the panel. If the extension requires configuration, the install wizard opens automatically.
+If more than one is true, the first one in the table is shown. A new commit that does not change the extension is not an update.
+
+**Install** and **Upgrade** start at once. With dots, as in **Install…**, a page asks for something first: the settings of the extension, see [Easy Installation Wizard](building-blocks/easy-core/easy-installer/easy-installation-wizard.md#required-and-stored-values), or the release of a system extension.
+
+- **Search** looks in the name, the description, the tags, the authors and the id while you type.
+- The buttons **Needs attention**, **Updates**, **Installed** and **Not installed** show only these extensions. A click on a heading of the table sorts by it. The address of the page has all of this, so you can send it to somebody.
+- **Check for updates** fetches all repositories one after the other and names the new versions and extensions.
+
+While something runs, the page says above the list what it is, who has started it and how many nodes are done. This is also shown for actions of other users, after 30 seconds at most. Other actions on the same repository wait until it is done.
+
+Click the name of an extension to see its details and the other actions: reload, uninstall and the event logs.
 
 <figure markdown="1" style="text-align:center">
 
-![Install button in grid view](assets/images/install-button-grid-view.png)
+![Details of an extension](assets/images/extension-details.png)
 
-<figcaption><u>Figure 3 — Install button in grid view.</u></figcaption>
+<figcaption><u>Figure 3 — Details of an extension with all actions.</u></figcaption>
 </figure>

@@ -10,6 +10,7 @@ import com.sap.cx.boosters.easy.core.constants.EasyCoreConstants;
 import com.sap.cx.boosters.easy.core.data.EasyExtension;
 import com.sap.cx.boosters.easy.core.enums.ExtensionVersionType;
 import com.sap.cx.boosters.easy.core.event.service.EasyEventService;
+import com.sap.cx.boosters.easy.core.event.service.EasyLastEvent;
 import com.sap.cx.boosters.easy.core.model.EasyExtensionModel;
 import com.sap.cx.boosters.easy.core.model.EasyLocalRepositoryModel;
 import com.sap.cx.boosters.easy.core.model.EasySystemGitRepositoryModel;
@@ -38,6 +39,7 @@ public class EasyExtensionModelToDomainPopulator implements Populator<EasyExtens
     private static final Logger LOG = LoggerFactory.getLogger(EasyExtensionModelToDomainPopulator.class);
 
     private EasyEventService easyEventService;
+    private Populator<EasyLastEvent, EasyExtension> easyLastEventPopulator;
     private EasyConfigurationSchemaService easyConfigurationSchemaService;
     private ConfigurationService configurationService;
 
@@ -65,6 +67,7 @@ public class EasyExtensionModelToDomainPopulator implements Populator<EasyExtens
                 .withInstallOnInit(BooleanUtils.isTrue(source.getInstallOnInit()))
                 .withRequiredForStartup(BooleanUtils.isTrue(source.getRequiredForStartup()))
                 .withInstallationNeeded(EasyRepositoryOperations.isInstallationNeeded(source));
+        prototype.setUpdateAvailable(EasyRepositoryOperations.isUpdateAvailable(source));
         final Map<String, String> revision = new HashMap<>();
         source.getRevision().forEach((k, v) -> revision.put(k.getCode().toLowerCase(), v));
         if (source.getRepository() instanceof EasySystemGitRepositoryModel systemRepository) {
@@ -74,15 +77,17 @@ public class EasyExtensionModelToDomainPopulator implements Populator<EasyExtens
         populateRequires(source, prototype);
         populateTags(source, prototype);
         populateAuthors(source, prototype);
-        populateLastEventStatus(source, prototype);
+        if (null != easyEventService) {
+            populateLastEvent(source, prototype);
+        }
         populateConfigurationSchema(source, prototype);
         populateConfiguration(source, prototype);
     }
 
-    private void populateLastEventStatus(final EasyExtensionModel source, final EasyExtension prototype) {
+    private void populateLastEvent(final EasyExtensionModel source, final EasyExtension prototype) {
         final var event = easyEventService.getLatestEvent(source.getRepository().getCode(), source.getId());
         if (null != event) {
-            prototype.setLastEventStatus(event.getStatus().getCode());
+            easyLastEventPopulator.populate(new EasyLastEvent(event, event.getStatus()), prototype);
             prototype.setProgressPercentage(easyEventService.getCompletionProgress(event));
         }
     }
@@ -147,6 +152,13 @@ public class EasyExtensionModelToDomainPopulator implements Populator<EasyExtens
         }
     }
 
+    public void setEasyLastEventPopulator(final Populator<EasyLastEvent, EasyExtension> easyLastEventPopulator) {
+        this.easyLastEventPopulator = easyLastEventPopulator;
+    }
+
+    /**
+     * Finds the last event of the extension. Without it, the caller adds the last events, with one search for all extensions.
+     */
     public void setEasyEventService(final EasyEventService easyEventService) {
         this.easyEventService = easyEventService;
     }

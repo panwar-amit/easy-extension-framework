@@ -74,6 +74,9 @@ export const handlers = [
     return HttpResponse.json({ dependents: [], problems: [], nodes: 2, masterNodeGroup: 'backoffice', uninstallScripts: [] });
   }),
 
+  // What is running
+  http.get(`${BASE_URL}/easyhac/event/running`, () => HttpResponse.json({ latestEventId: null, events: [] })),
+
   // Get an event by its id
   http.get(`${BASE_URL}/easyhac/event/:eventId`, async ({ params }) => {
     await delay(NETWORK_DELAY);

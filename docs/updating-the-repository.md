@@ -70,7 +70,7 @@ The refreshed extension models are saved to the database. On success, the event 
 
 ## Updating a Repository from HAC
 
-Navigate to **Easy > Repositories** in the SAP Commerce Cloud Administration Console (HAC). Select the configured repository and click **Update** to retrieve its latest content. After the operation completes, refresh the extension list to see the latest available extensions and revisions.
+Navigate to **Easy > Repositories** in the SAP Commerce Cloud Administration Console (HAC). Select the configured repository and click **Update** to retrieve its latest content. The list shows the new versions when the update is done. To update all repositories at once, click **Check for updates** in **Easy > Extensions**.
 
 <figure markdown="1" style="text-align:center">
 
@@ -78,6 +78,8 @@ Navigate to **Easy > Repositories** in the SAP Commerce Cloud Administration Con
 
 <figcaption><u>Figure 2 — Update repository button in HAC.</u></figcaption>
 </figure>
+
+If a repository can't be read at all, the page says so and still shows the extensions of the others.
 
 If the update fails, the page shows the reason, for example that the branch does not exist or that the Git server refused the access. Logins and secrets are left out. As long as the last update has failed, the page says so above the extensions of the repository, with the time and a button for the event logs. A script that calls `/easyhac/installer/process` gets the HTTP status `500` with the reason in `message` and the event in `eventId`.
 

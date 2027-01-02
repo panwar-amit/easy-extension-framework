@@ -6,8 +6,8 @@ const shop = () => [
   repository([extension('points', { name: 'Sample points', repoCode: 'samples' }), extension('hello', { repoCode: 'samples' })], { code: 'samples', name: 'Samples' }),
 ];
 const details = (page: Page) => page.locator('.ext-detail-body');
-const names = (page: Page) => page.locator('.ext-tile-name:visible');
-const search = (page: Page) => page.locator('ui5-input.repo-ext-search:visible').locator('input');
+const names = (page: Page) => page.locator('.ext-name a:visible');
+const search = (page: Page) => page.locator('ui5-input.ext-search:visible').locator('input');
 
 test.describe('address', () => {
   test('shows the same after a reload, back, forward and in a copied link', async ({ page, context }) => {
@@ -16,7 +16,6 @@ test.describe('address', () => {
     await page.locator('.easy-repository-filter').selectOption('samples');
     await expect(names(page)).toHaveCount(2);
     await search(page).fill('hello');
-    await search(page).press('Enter');
     await expect(names(page)).toHaveText(['Name of hello']);
     await names(page).first().click();
     await expect(details(page)).toBeVisible();
@@ -96,32 +95,29 @@ test.describe('address', () => {
 });
 
 for (const width of [320, 390, 720, 1280]) {
-  for (const view of ['table', 'grid']) {
-    test(`fits into ${width} pixels as ${view}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.addInitScript((mode) => localStorage.setItem('easy.view', mode), view);
-      const long = installed('long', { name: 'AnExtensionWithAVeryLongNameThatHasNoSpaceInIt', description: 'x'.repeat(200) });
-      await openPage(page, [repository([long, extension('gift')]), ...shop().slice(1)], {}, 'extensions/');
-      const fits = async () => {
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-        const buttons = await page.locator('ui5-button:visible').evaluateAll((all) => all.map((button) => button.getBoundingClientRect()).map(({ left, right, height }) => ({ left, right, height })));
-        expect(buttons.length).toBeGreaterThan(0);
-        for (const { left, right, height } of buttons) {
-          expect(left).toBeGreaterThanOrEqual(0);
-          expect(right).toBeLessThanOrEqual(width);
-          if (width < 800) expect(height).toBeGreaterThanOrEqual(44);
-        }
-      };
-      await fits();
-      await page.locator('.ext-row, .ext-tile').first().click();
-      await expect(details(page)).toBeVisible();
-      await fits();
-      const box = await page.locator('ui5-dialog[open]').evaluate((dialog) => dialog.getBoundingClientRect().width);
-      if (width < 800) expect(box).toBe(width);
-      else expect(box).toBeLessThan(width);
-      await page.goto(page.url().replace(/extensions\/.*/, 'repositories/'));
-      await expect(page.locator('.repo-ext-container:visible')).toBeVisible();
-      await fits();
-    });
-  }
+  test(`fits into ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const long = installed('long', { name: 'AnExtensionWithAVeryLongNameThatHasNoSpaceInIt', description: 'x'.repeat(200) });
+    await openPage(page, [repository([long, extension('gift')]), ...shop().slice(1)], {}, 'extensions/');
+    const fits = async () => {
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      const buttons = await page.locator('ui5-button:visible').evaluateAll((all) => all.map((button) => button.getBoundingClientRect()).map(({ left, right, height }) => ({ left, right, height })));
+      expect(buttons.length).toBeGreaterThan(0);
+      for (const { left, right, height } of buttons) {
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(right).toBeLessThanOrEqual(width);
+        if (width < 800) expect(height).toBeGreaterThanOrEqual(44);
+      }
+    };
+    await fits();
+    await names(page).first().click();
+    await expect(details(page)).toBeVisible();
+    await fits();
+    const box = await page.locator('ui5-dialog[open]').evaluate((dialog) => dialog.getBoundingClientRect().width);
+    if (width < 800) expect(box).toBe(width);
+    else expect(box).toBeLessThan(width);
+    await page.goto(page.url().replace(/extensions\/.*/, 'repositories/'));
+    await expect(page.locator('.repo-ext-container:visible')).toBeVisible();
+    await fits();
+  });
 }

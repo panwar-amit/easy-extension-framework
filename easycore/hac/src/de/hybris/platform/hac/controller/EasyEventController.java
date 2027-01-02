@@ -1,5 +1,6 @@
 package de.hybris.platform.hac.controller;
 
+import com.sap.cx.boosters.easy.core.event.data.EasyRunningEvents;
 import com.sap.cx.boosters.easy.core.event.log.EasyEventLogData;
 import com.sap.cx.boosters.easy.core.event.log.EasyLocalEventLogData;
 import com.sap.cx.boosters.easy.core.event.logger.EasyLogger;
@@ -40,6 +41,14 @@ public class EasyEventController {
 
     @Resource
     private EasyEventService easyEventService;
+
+    /**
+     * @return what is running in the cluster. The pages ask for it every few seconds
+     */
+    @GetMapping(path = {"/running"}, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<EasyRunningEvents> getRunningEvents() {
+        return ResponseEntity.ok(easyEventService.getRunningEvents());
+    }
 
     @GetMapping(path = {"/{code}"}, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<EasyEventLogData> getEventLogs(@PathVariable final String code) {

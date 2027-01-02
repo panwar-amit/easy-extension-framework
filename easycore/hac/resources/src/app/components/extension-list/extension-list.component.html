@@ -1,7 +1,7 @@
 <!--
   ~ [y] hybris Platform
   ~
-  ~ Copyright (c) 2026 SAP SE or an SAP affiliate company. All rights reserved.
+  ~ Copyright (c) 2027 SAP SE or an SAP affiliate company. All rights reserved.
   ~
   ~ This software is the confidential and proprietary information of SAP
   ~ ("Confidential Information"). You shall not disclose such Confidential
@@ -9,47 +9,88 @@
   ~ license agreement you entered into with SAP.
   -->
 
-<div class="ext-list" [class.ext-list--hidden]="extensions.length === 0">
+<div class="ext-toolbar">
+  <ui5-input
+    class="ext-search"
+    show-clear-icon
+    [placeholder]="'extension.searchPlaceholder' | translate"
+    [accessibleName]="'extension.searchPlaceholder' | translate"
+    [value]="state.search"
+    (input)="searchFor($event)"
+  ></ui5-input>
+  <ng-content></ng-content>
+</div>
 
-  <!-- Header row -->
-  <div class="ext-list-header">
-    <div class="ext-list-col ext-list-col--thumb"></div>
-    <div class="ext-list-col ext-list-col--name">{{ 'extensionTable.name' | translate }}</div>
-    <div class="ext-list-col ext-list-col--desc">{{ 'extensionTable.description' | translate }}</div>
-    @if (!repoLocal) {
-      <div class="ext-list-col ext-list-col--version">{{ 'extensionTable.installedVersion' | translate }}</div>
+<div class="ext-filters" role="group" [attr.aria-label]="'filter.label' | translate">
+  @for (choice of filters; track choice.name) {
+    <button type="button" class="ext-filter" [attr.aria-pressed]="choice.name === filter" (click)="choose(choice.name)">{{ 'filter.' + choice.name | translate }} <span class="ext-filter-count">{{ choice.count }}</span></button>
+  }
+</div>
+<p class="ext-announcement" role="status">@if (announced !== null) {{{ (announced === 1 ? 'extensions.found.one' : 'extensions.found') | translate: { count: announced } }}}</p>
+
+@if (!total) {
+  <div class="easy-state">
+    @if (state.search) {
+      <h3>{{ 'state.noMatch' | translate: { text: state.search } }}</h3>
+      <p>{{ 'state.noMatchText' | translate }}</p>
     } @else {
-      <div class="ext-list-col ext-list-col--version"></div>
+      <h3>{{ 'filter.' + filter + '.none' | translate }}</h3>
     }
-    <div class="ext-list-col ext-list-col--status">{{ 'extensionTable.status' | translate }}</div>
-    <div class="ext-list-col ext-list-col--chevron"></div>
+    <ui5-button class="easy-state-clear" (click)="showAll.emit()">{{ 'extensions.showAll' | translate }}</ui5-button>
   </div>
-
-  <!-- Paged rows -->
-  <div class="ext-list-body">
-    @for (ext of pagedExtensions; track ext.repoCode + '/' + ext.id) {
-      <app-extension-row
-        [extension]="ext"
-        [repoCode]="ext.repoCode || repoCode"
-        [repoName]="repoNames[ext.repoCode || repoCode] || ''"
-      ></app-extension-row>
-    }
-  </div>
-
-  @if (totalPages > 1) {
-    <div class="ext-list-pagination">
-      <ui5-button
-        design="Transparent"
-        [disabled]="currentPage === 0"
-        (click)="goToPage(currentPage - 1)"
-      >&#8249;</ui5-button>
-      <span>{{ currentPage + 1 }} / {{ totalPages }}</span>
-      <ui5-button
-        design="Transparent"
-        [disabled]="currentPage >= totalPages - 1"
-        (click)="goToPage(currentPage + 1)"
-      >&#8250;</ui5-button>
+} @else {
+  <!-- On narrow screens the rows are shown as blocks, and the roles keep it a table for a screen reader -->
+  <table class="ext-table" role="table">
+    <caption class="ext-caption">{{ 'extensionTable.caption' | translate }}</caption>
+    <thead role="rowgroup">
+      <tr role="row">
+        <th scope="col" role="columnheader" [attr.aria-sort]="sorted('name')"><button type="button" class="ext-sort" (click)="sortBy('name')">{{ 'extensionTable.name' | translate }}</button></th>
+        <th scope="col" role="columnheader" [attr.aria-sort]="sorted('status')"><button type="button" class="ext-sort" (click)="sortBy('status')">{{ 'extensionTable.status' | translate }}</button></th>
+        <th scope="col" role="columnheader">{{ 'extensionTable.installed' | translate }}</th>
+        <th scope="col" role="columnheader">{{ 'extensionTable.available' | translate }}</th>
+        @if (showsRepository) {
+          <th scope="col" role="columnheader" [attr.aria-sort]="sorted('repository')"><button type="button" class="ext-sort" (click)="sortBy('repository')">{{ 'extensionTable.repository' | translate }}</button></th>
+        }
+        <th scope="col" role="columnheader" class="ext-cell-step">{{ 'extensionTable.nextStep' | translate }}</th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      @for (row of rows; track row.key) {
+        <tr role="row" class="ext-row">
+          <td role="cell" class="ext-cell-name">
+            <img class="ext-icon" alt="" [src]="row.extension.thumbnail || '/static/img/easy.png'" (error)="$any($event.target).src = '/static/img/easy.png'" />
+            <div class="ext-name">
+              <a [href]="href(row.extension)" (click)="open($event, row.extension)">{{ row.extension.name }}</a>
+              <div class="ext-description">{{ row.extension.description }}</div>
+            </div>
+          </td>
+          <td role="cell" class="ext-cell-status">
+            <span class="ext-status" [class]="'ext-status ext-status--' + row.status"><span aria-hidden="true">{{ symbols[row.status] }}</span> {{ row.statusKey | translate: { progress: row.extension.progressPercentage ?? 0 } }}</span>
+          </td>
+          <td role="cell" class="ext-cell-version" [attr.data-label]="'extensionTable.installed' | translate" [class.ext-cell--empty]="!row.installed">{{ row.installed || '–' }}</td>
+          <td role="cell" class="ext-cell-version" [attr.data-label]="'extensionTable.available' | translate" [class.ext-cell--empty]="!row.available">{{ row.available || '–' }}</td>
+          @if (showsRepository) {
+            <td role="cell" class="ext-cell-repository">{{ row.repository }}</td>
+          }
+          <td role="cell" class="ext-cell-step">
+            @if (row.nextStep; as step) {
+              <ui5-button
+                class="ext-step"
+                [design]="step === 'upgrade' ? 'Emphasized' : 'Default'"
+                [disabled]="row.waits && (step === 'upgrade' || step === 'askUpgrade' || step === 'install' || step === 'askInstall')"
+                [accessibleName]="('step.' + step | translate) + ': ' + row.extension.name"
+                (click)="take(row)"
+              >{{ 'step.' + step | translate }}</ui5-button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  @if (rows.length < total) {
+    <div class="ext-more">
+      <span>{{ 'extensions.shown' | translate: { shown: rows.length, total: total } }}</span>
+      <ui5-button design="Transparent" (click)="showMore()">{{ 'extensions.showMore' | translate }}</ui5-button>
     </div>
   }
-
-</div>
+}

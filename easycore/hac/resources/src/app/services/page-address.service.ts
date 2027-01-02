@@ -21,14 +21,23 @@ export interface ExtensionAddress {
   id: string;
 }
 
+/** What the list of extensions shows. Empty for its usual state */
+export interface ListState {
+  search: string;
+  filter: string;
+  /** A column, with "-" before it for descending */
+  sort: string;
+}
+
 /** What a page shows. It is in the query of its address, so that a link, a reload and "back" show the same */
-export interface PageAddress {
+export interface PageAddress extends ListState {
   /** The chosen repository, empty for all or the first one */
   repository: string;
-  search: string;
   /** The extension whose details are open */
   extension: ExtensionAddress | null;
 }
+
+const EMPTY: PageAddress = { repository: '', search: '', filter: '', sort: '', extension: null };
 
 @Injectable({ providedIn: 'root' })
 export class PageAddressService implements OnDestroy {
@@ -48,17 +57,21 @@ export class PageAddressService implements OnDestroy {
     return this.state.value;
   }
 
-  /** Shows something else on this page. Each change is a step for "back". */
+  /** The page that is open */
+  page: PageName = 'repositories';
+
+  /** Shows something else on this page. Each change is a step for "back", but not each letter of a search. */
   change(changes: Partial<PageAddress>): void {
     const next = { ...this.state.value, ...changes };
     const query = writeAddress(next);
     if (query === writeAddress(this.state.value)) return;
-    window.history.pushState(null, '', window.location.pathname + query);
+    const typing = Object.keys(changes).join() === 'search' && !!this.state.value.search;
+    window.history[typing ? 'replaceState' : 'pushState'](null, '', window.location.pathname + query);
     this.state.next(next);
   }
 
   href(page: PageName, address: Partial<PageAddress> = {}): string {
-    return `${getContextPath()}/easyhac/${page}/${writeAddress({ repository: '', search: '', extension: null, ...address })}`;
+    return `${getContextPath()}/easyhac/${page}/${writeAddress({ ...EMPTY, ...address })}`;
   }
 }
 
@@ -71,14 +84,18 @@ export function readAddress(query: string): PageAddress {
   return {
     repository: params.get('repository') ?? '',
     search: params.get('search') ?? '',
+    filter: params.get('filter') ?? '',
+    sort: params.get('sort') ?? '',
     extension: slash > 0 && slash < extension.length - 1 ? { repository: extension.slice(0, slash), id: extension.slice(slash + 1) } : null,
   };
 }
 
-function writeAddress({ repository, search, extension }: PageAddress): string {
+function writeAddress({ repository, search, filter, sort, extension }: PageAddress): string {
   const params = new URLSearchParams();
   if (repository) params.set('repository', repository);
   if (search) params.set('search', search);
+  if (filter) params.set('filter', filter);
+  if (sort) params.set('sort', sort);
   if (extension) params.set('extension', `${extension.repository}/${extension.id}`);
   const query = params.toString();
   return query ? `?${query}` : '';

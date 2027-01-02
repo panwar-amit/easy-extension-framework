@@ -256,10 +256,10 @@ src/
 │   │   ├── easy-hac/           # <easy-hac> — navigation, heading and content of a page
 │   │   ├── extensions/         # Page with the extensions of all repositories
 │   │   ├── extension-details/  # Dialog of the extension in the address
-│   │   ├── repo-tabs/          # <repo-tabs> — repository tab switcher
-│   │   ├── repo-ext/           # <repo-ext> — extension list for one repository
-│   │   ├── extension-table/    # Extension data table (paginated, 10 per page)
-│   │   ├── extension-row/      # Single extension row
+│   │   ├── repositories/       # Loads the repositories, their tabs and "Check for updates"
+│   │   ├── repository/         # Extensions and actions of one repository
+│   │   ├── extension-list/     # Table with search, filters and the next step, used by both pages
+│   │   ├── running-events/     # What is running, above the list
 │   │   ├── easy-install-wizard/# <easy-installwizard> — JSON schema install dialog
 │   │   ├── easy-event-details/ # <easy-event-details> — event log viewer
 │   │   │   ├── event-summary-panel/   # Event metadata table
@@ -328,8 +328,8 @@ Components are independent custom elements and cannot use `@Output()` across ele
 
 ```typescript
 export const AppEvent = {
-  INSTALL_WIZARD_OPEN: 'easy-installwizard-open',   // ExtensionRow → EasyInstallWizard
-  EVENT_DETAILS_OPEN:  'open-easy-event-details',   // ExtensionRow → EasyEventDetails
+  INSTALL_WIZARD_OPEN: 'easy-installwizard-open',   // ExtensionList → EasyInstallWizard
+  EVENT_DETAILS_OPEN:  'open-easy-event-details',   // ExtensionList → EasyEventDetails
   EXTENSION_REFRESH:   'easy-refresh-extension',    // EasyInstallWizard → RepoExt
 } as const;
 ```
@@ -467,7 +467,11 @@ Show times with the pipe `time` or with `TranslationService.formatTime()`, and g
 1. Add a method for its address to a controller and the page to `easycore-tab-config.json`, with the roles that may open it.
 2. Add its name to `PageName` and to `PAGES` in `easy-hac.component.ts`, and its texts `page.<name>` and `page.<name>.about` to `en.ts`.
 
-What a page shows is in the query of its address: `repository`, `search` and `extension` (`<repository>/<id>`). Read and change it only with `PageAddressService`, so that a reload, a copied link and the buttons of the browser show the same. The values can be anything that somebody has written into a link: compare them, show them as text and never write them as HTML.
+What a page shows is in the query of its address: `repository`, `search`, `filter`, `sort` and `extension` (`<repository>/<id>`). Read and change it only with `PageAddressService`, so that a reload, a copied link and the buttons of the browser show the same. The values can be anything that somebody has written into a link: compare them, show them as text and never write them as HTML.
+
+### Status and next step of an extension
+
+`src/app/utils/extension-status.util.ts` has the one place that decides the status, the next step, the filters and the order. `RunningEventsService` asks for running events every 3 seconds while something runs, every 30 seconds otherwise, and not while the browser tab is hidden. It updates the progress in the store and tells with `changed$` when the list has to be read again. After an action of the page call `askAgain()`.
 
 ### Narrow screens
 

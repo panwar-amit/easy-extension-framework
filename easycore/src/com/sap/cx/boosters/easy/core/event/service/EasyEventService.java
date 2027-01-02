@@ -2,6 +2,7 @@ package com.sap.cx.boosters.easy.core.event.service;
 
 import com.sap.cx.boosters.easy.core.enums.EasyEventTypeEnum;
 
+import com.sap.cx.boosters.easy.core.event.data.EasyRunningEvents;
 import com.sap.cx.boosters.easy.core.event.log.EasyLocalEventLogData;
 import com.sap.cx.boosters.easy.core.model.EasyEventModel;
 import com.sap.cx.boosters.easy.core.model.EasyExtensionModel;
@@ -10,18 +11,13 @@ import com.sap.cx.boosters.easy.core.model.EasyRepositoryModel;
 import com.sap.cx.boosters.easy.core.repository.operation.EasyRepositoryOperations;
 
 import java.util.List;
+import java.util.Map;
 
 public interface EasyEventService {
 
     EasyEventModel getLatestEventForExtension(EasyExtensionModel extension);
 
     EasyEventModel getLatestEventForRepository(EasyRepositoryModel repository);
-
-    /**
-     * @param repository the repository
-     * @return the event of its last update from the source, or null. Actions for all extensions are not such an update
-     */
-    EasyEventModel getLatestUpdateEvent(EasyRepositoryModel repository);
 
     EasyEventModel getEventForCode(String code);
 
@@ -62,6 +58,19 @@ public interface EasyEventService {
     List<EasyEventModel> createStartupEvents(List<EasyExtensionModel> extensions);
 
     EasyEventModel getLatestEvent(String repositoryCode, String extensionId);
+
+    /**
+     * The searches do not depend on the number of extensions and events.
+     *
+     * @param repository the repository
+     * @return the last event of each of its extensions that has one
+     */
+    Map<EasyExtensionModel, EasyLastEvent> getLastExtensionEvents(EasyRepositoryModel repository);
+
+    /**
+     * @return what is running in the cluster, whoever started it
+     */
+    EasyRunningEvents getRunningEvents();
 
     int getCompletionProgress(EasyEventModel source);
 

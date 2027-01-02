@@ -78,27 +78,6 @@ describe('ExtensionStoreService', () => {
     });
   });
 
-  describe('updateExtension', () => {
-    it('should update a specific extension by id', () => {
-      const ext = createMockExtension({ id: 'ext-1', code: 'ext-1', repoCode: 'repo' });
-      service.setExtensions([ext], 'repo');
-
-      service.updateExtension('ext-1', { lastEventStatus: 'SUCCESS' });
-
-      expect(service.extensions[0].lastEventStatus).toBe('SUCCESS');
-    });
-
-    it('should not modify other extensions', () => {
-      const exts = createMockExtensions(3, { repoCode: 'repo' });
-      service.setExtensions(exts, 'repo');
-
-      service.updateExtension('test-extension-1', { lastEventStatus: 'FAILED' });
-
-      expect(service.extensions[1].lastEventStatus).toBeUndefined();
-      expect(service.extensions[2].lastEventStatus).toBeUndefined();
-    });
-  });
-
   describe('reset', () => {
     it('should clear all extensions', () => {
       service.setExtensions(createMockExtensions(5), 'repo');

@@ -64,30 +64,18 @@ describe('RepositoryComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call getExtensionsForRepository on init', async () => {
+  it('does not ask for its extensions, because they come with the repositories', async () => {
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(mockExtService.getExtensionsForRepository).toHaveBeenCalledWith(
-      'test-repo',
-      expect.any(String),
-      expect.any(Headers)
-    );
+    expect(mockExtService.getExtensionsForRepository).not.toHaveBeenCalled();
   });
 
   it('should store loaded extensions in ExtensionStoreService', async () => {
     const exts = createMockExtensions(2, { repoCode: 'test-repo' });
     mockExtService.getExtensionsForRepository.mockResolvedValue(exts);
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await component.getExtensions();
 
     expect(store.extensions).toHaveLength(2);
-  });
-
-  it('filterValueChanged should update the filter without errors', () => {
-    fixture.detectChanges();
-    const input = { value: 'search-term' } as HTMLInputElement;
-    const event = { target: input } as unknown as Event;
-    expect(() => component.filterValueChanged(event)).not.toThrow();
   });
 
   describe('performAction', () => {
@@ -96,48 +84,34 @@ describe('RepositoryComponent', () => {
     });
 
     it('should call installExtension for INSTALL_EXTENSION event type', async () => {
-      const event = new CustomEvent('action', {
-        detail: { extensionId: 'ext-1', eventType: InstallerEventType.INSTALL_EXTENSION },
-      });
-      await component.performAction(event);
+      await component.performAction({ extensionId: 'ext-1', eventType: InstallerEventType.INSTALL_EXTENSION });
       expect(mockInstallerService.installExtension).toHaveBeenCalledWith(
         'test-repo', 'ext-1', undefined, expect.any(String), expect.any(Headers)
       );
     });
 
     it('should call reinstallExtension for RELOAD_EXTENSION event type', async () => {
-      const event = new CustomEvent('action', {
-        detail: { extensionId: 'ext-1', eventType: InstallerEventType.RELOAD_EXTENSION },
-      });
-      await component.performAction(event);
+      await component.performAction({ extensionId: 'ext-1', eventType: InstallerEventType.RELOAD_EXTENSION });
       expect(mockInstallerService.reinstallExtension).toHaveBeenCalledWith(
         'test-repo', 'ext-1', expect.any(String), expect.any(Headers)
       );
     });
 
     it('should call uninstallExtension for UNINSTALL_EXTENSION event type', async () => {
-      const event = new CustomEvent('action', {
-        detail: { extensionId: 'ext-1', eventType: InstallerEventType.UNINSTALL_EXTENSION },
-      });
-      await component.performAction(event);
+      await component.performAction({ extensionId: 'ext-1', eventType: InstallerEventType.UNINSTALL_EXTENSION });
       expect(mockInstallerService.uninstallExtension).toHaveBeenCalledWith(
         'test-repo', 'ext-1', expect.any(String), expect.any(Headers)
       );
     });
 
     it('should set busy=false after action completes', async () => {
-      const event = new CustomEvent('action', {
-        detail: { extensionId: 'ext-1', eventType: InstallerEventType.UNINSTALL_EXTENSION },
-      });
-      await component.performAction(event);
+      await component.performAction({ extensionId: 'ext-1', eventType: InstallerEventType.UNINSTALL_EXTENSION });
       expect(component.busy).toBe(false);
     });
   });
 
   describe('change of the release', () => {
-    const change = () => component.performAction(new CustomEvent('action', {
-      detail: { extensionId: 'ext-1', eventType: InstallerEventType.UPDATE_REPOSITORY, release: 'v2' },
-    }));
+    const change = () => component.performAction({ extensionId: 'ext-1', eventType: InstallerEventType.UPDATE_REPOSITORY, release: 'v2' });
 
     beforeEach(() => fixture.detectChanges());
     afterEach(() => vi.useRealTimers());
@@ -182,34 +156,13 @@ describe('RepositoryComponent', () => {
     });
   });
 
-  describe('view toggle', () => {
-    beforeEach(() => {
-      fixture.detectChanges();
-    });
-
-    it('should default to grid view', () => {
-      expect(component.viewMode).toBe('grid');
-    });
-
-    it('should switch to grid view', () => {
-      component.viewMode = 'grid';
-      expect(component.viewMode).toBe('grid');
-    });
-
-    it('should switch back to table view from grid', () => {
-      component.viewMode = 'grid';
-      component.viewMode = 'table';
-      expect(component.viewMode).toBe('table');
-    });
-  });
-
   describe('address', () => {
     it('opens the extension that the address names, and not one of another repository', async () => {
       const address = TestBed.inject(PageAddressService);
       const state = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
       mockExtService.getExtensionsForRepository.mockResolvedValue([createMockExtension({ id: 'points' })]);
       fixture.detectChanges();
-      await fixture.whenStable();
+      await component.getExtensions();
 
       address.change({ extension: { repository: 'other', id: 'points' } });
       expect(component.chosen).toBeNull();
@@ -220,13 +173,16 @@ describe('RepositoryComponent', () => {
       state.mockRestore();
     });
 
-    it('writes the search into the address', () => {
+    it('writes the search into the address, with the repository if that is not in it yet', () => {
       const address = TestBed.inject(PageAddressService);
-      vi.spyOn(address, 'change').mockImplementation(() => {});
+      const change = vi.spyOn(address, 'change').mockImplementation(() => {});
       fixture.detectChanges();
-      component.setFilter('Points');
-      expect(address.change).toHaveBeenCalledWith({ repository: 'test-repo', search: 'Points' });
-      expect(component.filterText).toBe('Points');
+      component.changeList({ search: 'Points' });
+      expect(change).toHaveBeenLastCalledWith({ repository: 'test-repo', search: 'Points' });
+      vi.spyOn(address, 'current', 'get').mockReturnValue({ repository: 'test-repo', search: 'P', filter: '', sort: '', extension: null });
+      component.changeList({ search: 'Po' });
+      // Only the search, so that it is one step for "back"
+      expect(change).toHaveBeenLastCalledWith({ search: 'Po' });
     });
   });
 
@@ -234,10 +190,7 @@ describe('RepositoryComponent', () => {
     beforeEach(() => fixture.detectChanges());
 
     it('rejects for unknown event type', async () => {
-      const event = new CustomEvent('action', {
-        detail: { extensionId: 'ext-1', eventType: 'UNKNOWN_TYPE' },
-      });
-      await component.performAction(event);
+      await component.performAction({ extensionId: 'ext-1', eventType: 'UNKNOWN_TYPE' });
       expect(component.busy).toBe(false);
     });
   });
@@ -278,7 +231,7 @@ describe('RepositoryComponent', () => {
       );
       component.repoBulkOperations = true;
       fixture.detectChanges();
-      await fixture.whenStable();
+      await component.getExtensions();
       fixture.detectChanges();
     };
     const available = () => buttons().filter((button) => !button.disabled).map((button) => button.textContent.trim());
@@ -318,7 +271,7 @@ describe('RepositoryComponent', () => {
 
     it('stay the same when the list is filtered', async () => {
       await show(current);
-      component.filterValueChanged({ target: { value: 'no such extension' } } as unknown as Event);
+      fixture.componentRef.setInput('state', { search: 'no such extension', filter: '', sort: '' });
       fixture.detectChanges();
       expect(available()).toEqual(['Reload all', 'Uninstall all']);
     });
@@ -412,7 +365,7 @@ describe('RepositoryComponent', () => {
     const page = () => fixture.nativeElement as HTMLElement;
     const show = async () => {
       fixture.detectChanges();
-      await fixture.whenStable();
+      await component.getExtensions();
       fixture.detectChanges();
     };
 
@@ -435,7 +388,7 @@ describe('RepositoryComponent', () => {
 
     it('says that it loads', () => {
       mockExtService.getExtensionsForRepository.mockReturnValue(new Promise(() => {}));
-      fixture.detectChanges();
+      component.getExtensions();
       fixture.detectChanges();
       expect(page().querySelector('.repo-ext-container')?.getAttribute('aria-busy')).toBe('true');
       expect(page().querySelector('.easy-state ui5-busy-indicator')).not.toBeNull();
@@ -479,19 +432,11 @@ describe('RepositoryComponent', () => {
       expect(opened).toEqual([{ eventId: 'evt-9' }]);
     });
 
-    it('says that nothing matches the search, and clears it', async () => {
-      mockExtService.getExtensionsForRepository.mockResolvedValue(createMockExtensions(2, { repoCode: 'test-repo' }));
+    it('says that the repository could not be read', async () => {
+      component.repoUnreadable = true;
       await show();
-      component.setFilter('Nothing-Like-This');
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(page().textContent).toContain('No extension matches "Nothing-Like-This"');
-      });
-      (page().querySelector('.easy-state-clear') as HTMLElement).click();
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(page().querySelector('.easy-state')).toBeNull();
-      });
+      expect(page().textContent).toContain('My repository could not be read');
+      expect(page().textContent).not.toContain('has not been fetched yet');
     });
 
     it('offers no change to a user who may only look', async () => {

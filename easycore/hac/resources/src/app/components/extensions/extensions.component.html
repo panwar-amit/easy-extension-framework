@@ -17,39 +17,27 @@
       <a [href]="address.href('repositories')">{{ 'page.repositories' | translate }}</a>
     </div>
   } @else {
-    <div class="repo-ext-toolbar">
-      <ui5-input
-        class="repo-ext-search"
-        [placeholder]="'extension.searchPlaceholder' | translate"
-        [accessibleName]="'extension.searchPlaceholder' | translate"
-        [value]="search"
-        (change)="searchFor($event)"
-      ></ui5-input>
-      <select class="easy-repository-filter" [attr.aria-label]="'extensions.repository' | translate" (change)="chooseRepository($event)">
-        <option value="" [selected]="!repository">{{ 'extensions.allRepositories' | translate }}</option>
-        @for (repo of repositories; track repo.code) {
-          <option [value]="repo.code" [selected]="repo.code === repository">{{ repo.name || repo.code }}</option>
-        }
-      </select>
-      <ui5-button icon="list" icon-only="" [design]="viewMode === 'table' ? 'Emphasized' : 'Default'" [tooltip]="'extension.tableView' | translate" (click)="show('table')"></ui5-button>
-      <ui5-button icon="grid" icon-only="" [design]="viewMode === 'grid' ? 'Emphasized' : 'Default'" [tooltip]="'extension.gridView' | translate" (click)="show('grid')"></ui5-button>
-    </div>
-
-    @if (!extensions.length) {
-      <div class="easy-state">
-        @if (search) {
-          <h3 role="status">{{ 'state.noMatch' | translate: { text: search } }}</h3>
-          <p>{{ 'extensions.noMatchText' | translate }}</p>
-        } @else {
-          <h3 role="status">{{ 'extensions.noneInRepository' | translate }}</h3>
-        }
-        <ui5-button class="easy-state-clear" (click)="address.change({ search: '', repository: '' })">{{ 'extensions.showAll' | translate }}</ui5-button>
-      </div>
-    } @else if (viewMode === 'table') {
-      <app-extension-list [extensions]="extensions" [repoNames]="repositoryNames"></app-extension-list>
-    } @else {
-      <app-extension-grid [extensions]="extensions" [repoNames]="repositoryNames"></app-extension-grid>
-    }
-    <app-extension-details [extension]="chosen" [busy]="busy" (action)="performAction($event)"></app-extension-details>
+    <app-extension-list
+      [extensions]="extensions"
+      [repositoryNames]="repositoryNames"
+      [state]="state"
+      [busyRepositories]="busyRepositories"
+      (changed)="address.change($event)"
+      (showAll)="showAll()"
+      (action)="performAction($event.repoCode, $event)"
+    >
+      @if (repositories.length > 1 || repository) {
+        <select class="easy-repository-filter" [attr.aria-label]="'extensions.repository' | translate" (change)="chooseRepository($event)">
+          <option value="" [selected]="!repository">{{ 'extensions.allRepositories' | translate }}</option>
+          @for (repo of repositories; track repo.code) {
+            <option [value]="repo.code" [selected]="repo.code === repository">{{ repo.name || repo.code }}</option>
+          }
+        </select>
+      }
+      @if (!access.readOnly) {
+        <ui5-button class="ext-check ext-toolbar-end" [disabled]="checking > 0" [tooltip]="'extensions.checkTooltip' | translate" (click)="check.emit()">{{ (checking ? 'extensions.checking' : 'extensions.check') | translate: { number: checking, count: repositories.length } }}</ui5-button>
+      }
+    </app-extension-list>
+    <app-extension-details [extension]="chosen" [busy]="busy" (action)="performAction(chosen?.repoCode, $event.detail)"></app-extension-details>
   }
 </div>

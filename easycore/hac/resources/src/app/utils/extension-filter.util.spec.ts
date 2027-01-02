@@ -12,11 +12,11 @@ import { createMockExtension } from '../../test-utils';
 import { matchesSearch } from './extension-filter.util';
 
 describe('matchesSearch', () => {
-  const extension = createMockExtension({ name: 'Payment Gateway', description: 'Real-time analytics', tags: ['finance'], authors: ['Alice Smith'] });
+  const extension = createMockExtension({ id: 'acme-gateway', name: 'Payment Gateway', description: 'Real-time analytics', tags: ['finance'], authors: ['Alice Smith'] });
 
-  it.each(['payment', 'REAL-TI', 'financ', 'alice '])('finds "%s"', (text) => expect(matchesSearch(extension, text)).toBe(true));
+  it.each(['p', 'payment', 'REAL-TI', 'financ', 'alice ', ' pay', 'acme-gate', ''])('finds "%s"', (text) => expect(matchesSearch(extension, text)).toBe(true));
 
   it('does not find other texts', () => expect(matchesSearch(extension, 'nope12')).toBe(false));
 
-  it('finds everything with less than four letters', () => expect(matchesSearch(extension, 'xyz')).toBe(true));
+  it('also compares short texts', () => expect(matchesSearch(extension, 'xyz')).toBe(false));
 });

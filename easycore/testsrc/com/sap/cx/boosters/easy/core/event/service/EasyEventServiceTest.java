@@ -4,6 +4,10 @@ import com.sap.cx.boosters.easy.core.configuration.service.EasyConfigurationSche
 import com.sap.cx.boosters.easy.core.enums.EasyEventStatusType;
 import com.sap.cx.boosters.easy.core.enums.EasyEventTypeEnum;
 import com.sap.cx.boosters.easy.core.event.configurer.EasyEventConfigurer;
+import com.sap.cx.boosters.easy.core.attribute.handler.EasyEventStatusAttributeHandler;
+import com.sap.cx.boosters.easy.core.event.dao.EasyEventDao;
+import com.sap.cx.boosters.easy.core.event.data.EasyRunningEvent;
+import com.sap.cx.boosters.easy.core.event.data.EasyRunningEvents;
 import com.sap.cx.boosters.easy.core.event.service.impl.DefaultEasyEventService;
 import com.sap.cx.boosters.easy.core.model.EasyEventModel;
 import com.sap.cx.boosters.easy.core.model.EasyExtensionModel;
@@ -28,6 +32,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -43,6 +48,12 @@ class EasyEventServiceTest {
 
     @Mock
     private ModelService modelService;
+
+    @Mock
+    private EasyEventDao easyEventDao;
+
+    @Mock
+    private EasyEventStatusAttributeHandler easyEventStatusAttributeHandler;
 
     @Mock
     private EasyEventConfigurer easyEventConfigurer;
@@ -503,31 +514,60 @@ class EasyEventServiceTest {
         assertEquals(expected, easyEventService.getCompletionProgress(event));
     }
 
-
     // =========================================================================
-    // getLatestUpdateEvent
+    // getRunningEvents
     // =========================================================================
 
-    @Test
-    @DisplayName("getLatestUpdateEvent returns the last update, not a later event of another type")
-    void getLatestUpdateEvent() {
+    @ParameterizedTest(name = "cluster size {0}, startup {1}, nodes ended {2}: {3} of {4}")
+    @CsvSource({"3, false, 2, 2, 3", "1, false, 0, 0, 1", "3, true, 0, 0, 1"})
+    @DisplayName("getRunningEvents returns the running events with the nodes that have ended")
+    void getRunningEvents(final int clusterSize, final boolean startup, final int ended, final int expectedDone, final int expectedNodes) {
+        final EasyEventModel running = event(EasyEventStatusType.RUNNING);
+        doReturn("running").when(running).getCode();
+        doReturn(EasyEventTypeEnum.INSTALL_EXTENSION).when(running).getType();
+        doReturn(startup).when(running).getStartup();
+        lenient().doReturn(clusterSize).when(running).getClusterSizeOnEventCreation();
+        doReturn(new java.util.Date(System.currentTimeMillis() - 20_500)).when(running).getStart();
         final EasyRepositoryModel repository = mock(EasyRepositoryModel.class);
-        final EasyEventModel first = mock(EasyEventModel.class);
-        doReturn(EasyEventTypeEnum.UPDATE_REPOSITORY).when(first).getType();
-        doReturn(new java.util.Date(1000)).when(first).getStart();
-        final EasyEventModel second = mock(EasyEventModel.class);
-        doReturn(EasyEventTypeEnum.UPDATE_REPOSITORY).when(second).getType();
-        doReturn(new java.util.Date(2000)).when(second).getStart();
-        final EasyEventModel installation = mock(EasyEventModel.class);
-        doReturn(EasyEventTypeEnum.INSTALL_EXTENSION).when(installation).getType();
-        doReturn(List.of(second, installation, first)).when(repository).getEvents();
+        doReturn("repo").when(repository).getCode();
+        doReturn(repository).when(running).getRepository();
+        final EasyExtensionModel extension = mock(EasyExtensionModel.class);
+        doReturn("orders").when(extension).getId();
+        doReturn(extension).when(running).getExtension();
+        final UserModel user = mock(UserModel.class);
+        doReturn("admin").when(user).getUid();
+        doReturn(user).when(running).getUser();
+        final List<EasyLocalEventModel> localEvents = new ArrayList<>();
+        for (int i = 0; i < ended; i++) {
+            final EasyLocalEventModel localEvent = mock(EasyLocalEventModel.class);
+            lenient().doReturn(EasyEventStatusType.SUCCESS).when(localEvent).getStatus();
+            localEvents.add(localEvent);
+        }
+        doReturn(localEvents).when(running).getLocalEvents();
+        // The search also finds events that have ended
+        final EasyEventModel removed = mock(EasyEventModel.class);
+        doThrow(new IllegalStateException("object no longer valid")).when(removed).getStatus();
+        doReturn(List.of(removed, event(EasyEventStatusType.FAILED), running)).when(easyEventDao).findLatestExtensionEvents();
+        final EasyEventModel update = event(EasyEventStatusType.RUNNING);
+        doReturn("update").when(update).getCode();
+        doReturn(EasyEventTypeEnum.UPDATE_REPOSITORY).when(update).getType();
+        doReturn(new java.util.Date()).when(update).getStart();
+        doReturn(repository).when(update).getRepository();
+        doReturn(List.of(update)).when(easyEventDao).findLatestRepositoryEvents();
+        when(easyEventStatusAttributeHandler.getStatus(any(), any(), any())).thenAnswer(call -> call.<EasyEventModel>getArgument(0).getStatus());
+        doReturn(Optional.of("latest")).when(easyEventDao).findLatestEventCode();
 
-        assertEquals(second, easyEventService.getLatestUpdateEvent(repository));
-    }
+        final EasyRunningEvents events = easyEventService.getRunningEvents();
 
-    @Test
-    @DisplayName("getLatestUpdateEvent returns null when the repository was never updated")
-    void getLatestUpdateEventNeverUpdated() {
-        assertNull(easyEventService.getLatestUpdateEvent(mock(EasyRepositoryModel.class)));
+        assertEquals("latest", events.getLatestEventId());
+        // The oldest first
+        assertEquals(List.of("running", "update"), events.getEvents().stream().map(EasyRunningEvent::getEventId).toList());
+        final EasyRunningEvent event = events.getEvents().getFirst();
+        assertEquals(List.of("running", "INSTALL_EXTENSION", "repo", "orders", "admin"),
+                List.of(event.getEventId(), event.getType(), event.getRepository(), event.getExtension(), event.getUser()));
+        assertEquals(20, event.getSecondsSinceStart());
+        assertEquals(startup, event.isStartup());
+        assertEquals(expectedDone, event.getNodesDone());
+        assertEquals(expectedNodes, event.getNodes());
     }
 }

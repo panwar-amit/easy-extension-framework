@@ -57,7 +57,7 @@
             <ui5-tag design="Information">{{ 'extensionDetail.notInstalled' | translate }}</ui5-tag>
           }
           @if (liveExtension.orphaned) {
-            &nbsp;<ui5-tag design="Critical">{{ 'extensionRow.orphaned' | translate }}</ui5-tag>
+            &nbsp;<ui5-tag design="Critical">{{ 'status.gone' | translate }}</ui5-tag>
           }
         </span>
       </div>
@@ -92,6 +92,17 @@
               <ui5-tag>{{ tag }}</ui5-tag>
             }
           </div>
+        </div>
+      }
+
+      @if (!liveExtension.installed && liveExtension.missingRequirements?.length) {
+        <div class="ext-detail-row">
+          <span class="ext-detail-label">{{ 'extensionDetail.missingRequirements' | translate }}</span>
+          <ul class="ext-detail-value ext-detail-requirements">
+            @for (problem of liveExtension.missingRequirements; track problem) {
+              <li>{{ problem }}</li>
+            }
+          </ul>
         </div>
       }
 
